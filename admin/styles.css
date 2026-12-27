@@ -215,3 +215,10 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", m
 body.modal-open { overflow: hidden; }
 .device-sub { margin-top: 0; }
 .copy-helper { position: fixed; left: -9999px; top: 0; opacity: 0; pointer-events: none; }
+
+/* Flexible duration + PWA helpers */
+.row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.field select { width: 100%; background: #10151d; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; outline: none; appearance: none; background-image: linear-gradient(45deg, transparent 50%, #98a2b3 50%), linear-gradient(135deg, #98a2b3 50%, transparent 50%); background-position: calc(100% - 17px) 18px, calc(100% - 12px) 18px; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; padding-right: 30px; }
+.field select:focus { border-color: var(--yellow); box-shadow: 0 0 0 3px rgba(255,216,77,.14); }
+.form-hint { color: var(--muted); font-size: 12px; line-height: 1.5; margin: -4px 0 12px; }
+@media (max-width: 680px) { .row-3 { grid-template-columns: 1fr; gap: 0; } }

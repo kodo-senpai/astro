@@ -675,7 +675,7 @@ function startLookWatch() {
     const r = await checkAccess();
     if (r.ok || r.soft) return;
     showLock(r.code);
-  }, 30000);
+  }, 15000);
 }
 
 function lockCopy(code, stored) {
@@ -810,7 +810,7 @@ function startLockPolling() {
       lockCode = r.code;
       renderLock(lockCode);
     }
-  }, 20000);
+  }, 10000);
 }
 
 function showLock(code) {

@@ -1,7 +1,9 @@
 // MyDivineAstro access control + admin console backend.
 // Secrets (never in frontend or repo): ADMIN_USERNAME, ADMIN_PASSWORD_HASH (PBKDF2), ADMIN_ORIGINS.
 // Bindings: DB (D1), RATE (KV).
+const MIN = 60000;
 const DAY = 86400000;
+const MAX_MINUTES = 5256000; // 3650 days
 const ADMIN_SESSION_TTL = 12 * 3600000;
 const KEY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 chars, no I/O/0/1
 const enc = new TextEncoder();
@@ -92,6 +94,34 @@ function generateKey() {
   return `MDA-${out.slice(0, 4)}-${out.slice(4, 8)}-${out.slice(8, 12)}`;
 }
 
+function formatDuration(minutes) {
+  const m = Math.max(1, Math.round(Number(minutes) || 0));
+  if (m < 60) return m + ' minute' + (m === 1 ? '' : 's');
+  const totalH = Math.floor(m / 60);
+  const remM = m % 60;
+  if (totalH < 24) return totalH + ' hour' + (totalH === 1 ? '' : 's') + (remM ? ' ' + remM + ' minute' + (remM === 1 ? '' : 's') : '');
+  const d = Math.floor(totalH / 24);
+  const h = totalH % 24;
+  return d + ' day' + (d === 1 ? '' : 's') + (h ? ' ' + h + ' hour' + (h === 1 ? '' : 's') : '');
+}
+
+function licenseMinutes(row) {
+  const m = Number(row && row.duration_minutes);
+  if (Number.isFinite(m) && m > 0) return Math.floor(m);
+  const d = Number(row && row.duration_days);
+  return Math.max(1, Math.floor(Number.isFinite(d) && d > 0 ? d : 30)) * 1440;
+}
+
+// Accepts { durationMinutes } (preferred) or legacy { days }.
+function durationInput(body) {
+  if (body && body.durationMinutes !== undefined && body.durationMinutes !== null) {
+    const m = toInt(body.durationMinutes, 1, MAX_MINUTES);
+    return m ? { minutes: m } : null;
+  }
+  const d = toInt(body && body.days, 1, 3650);
+  return d ? { minutes: d * 1440 } : null;
+}
+
 function fmtIST(ms) {
   try {
     return new Date(ms).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -153,7 +183,7 @@ async function ensureExpired(env, row, now) {
         type: 'expired',
         license_id: row.id,
         guest_name: row.guest_name,
-        message: `${row.guest_name}'s access ended (${row.duration_days}-day key). Renew it to unlock the app.`,
+        message: `${row.guest_name}'s access ended (${formatDuration(licenseMinutes(row))} key). Renew it to unlock the app.`,
         read: 0
       }, now);
     }
@@ -164,7 +194,7 @@ async function ensureExpired(env, row, now) {
 
 export async function syncExpired(env, now = Date.now()) {
   if (!env.DB) return 0;
-  const { results } = await env.DB.prepare("SELECT id, guest_name, status, expires_at, duration_days FROM licenses WHERE status = 'active' AND expires_at IS NOT NULL AND expires_at <= ?")
+  const { results } = await env.DB.prepare("SELECT id, guest_name, status, expires_at, duration_days, duration_minutes FROM licenses WHERE status = 'active' AND expires_at IS NOT NULL AND expires_at <= ?")
     .bind(now).all();
   let n = 0;
   for (const row of results || []) {
@@ -242,7 +272,7 @@ export async function handleAccess(request, env, pathname, cors) {
 
       if (!row.device_id) {
         if (row.status !== 'unused') return json({ ok: false, error: row.status === 'expired' ? 'access_expired' : 'access_required', expiresAt: row.expires_at, serverNow: now }, 403, cors);
-        const expiresAt = now + row.duration_days * DAY;
+        const expiresAt = now + licenseMinutes(row) * MIN;
         const res = await env.DB.prepare("UPDATE licenses SET device_id = ?, device_label = ?, activated_at = ?, expires_at = ?, status = 'active', updated_at = ? WHERE id = ? AND device_id IS NULL AND status = 'unused'")
           .bind(deviceId, deviceLabel, now, expiresAt, now, row.id).run();
         if (res.meta && res.meta.changes > 0) {
@@ -250,7 +280,7 @@ export async function handleAccess(request, env, pathname, cors) {
             type: 'activated',
             license_id: row.id,
             guest_name: row.guest_name,
-            message: `${row.guest_name} activated ${row.key} on ${deviceLabel || 'a device'} (${row.duration_days} days).`,
+            message: `${row.guest_name} activated ${row.key} on ${deviceLabel || 'a device'} (${formatDuration(licenseMinutes(row))}).`,
             read: 0
           }, now);
         }
@@ -300,10 +330,12 @@ export async function handleAdmin(request, env, url, cors) {
 
     const ip = clientIp(request);
     const failKey = 'adminfail:' + (await sha256hex(ip + '|' + username.toLowerCase())).slice(0, 40);
+    const ipFailKey = 'adminfailip:' + (await sha256hex(ip)).slice(0, 40);
     if (env.RATE) {
       try {
         const fails = parseInt((await env.RATE.get(failKey)) || '0', 10);
-        if (fails >= 8) return json({ ok: false, error: 'too_many_attempts' }, 429, cors);
+        const ipFails = parseInt((await env.RATE.get(ipFailKey)) || '0', 10);
+        if (fails >= 8 || ipFails >= 25) return json({ ok: false, error: 'too_many_attempts' }, 429, cors);
       } catch (_e) { /* ignore KV errors */ }
     }
     const okCreds = await verifyAdminCredentials(env, username, password);
@@ -312,12 +344,16 @@ export async function handleAdmin(request, env, url, cors) {
         try {
           const cur = parseInt((await env.RATE.get(failKey)) || '0', 10);
           await env.RATE.put(failKey, String(cur + 1), { expirationTtl: 900 });
+          const curIp = parseInt((await env.RATE.get(ipFailKey)) || '0', 10);
+          await env.RATE.put(ipFailKey, String(curIp + 1), { expirationTtl: 900 });
         } catch (_e) { /* ignore */ }
       }
       await new Promise((r) => setTimeout(r, 400));
       return json({ ok: false, error: 'invalid_credentials' }, 401, cors);
     }
-    if (env.RATE) { try { await env.RATE.delete(failKey); } catch (_e) { /* ignore */ } }
+    if (env.RATE) {
+      try { await env.RATE.delete(failKey); await env.RATE.delete(ipFailKey); } catch (_e) { /* ignore */ }
+    }
 
     const token = b64url(crypto.getRandomValues(new Uint8Array(32)));
     const now = Date.now();
@@ -347,7 +383,7 @@ export async function handleAdmin(request, env, url, cors) {
       const st = await env.DB.prepare('SELECT status, COUNT(*) AS c FROM licenses GROUP BY status').all();
       for (const row of st.results || []) counts[row.status] = row.c;
       const unread = await env.DB.prepare('SELECT COUNT(*) AS c FROM events WHERE read = 0').first();
-      const soon = await env.DB.prepare("SELECT COUNT(*) AS c FROM licenses WHERE status = 'active' AND expires_at IS NOT NULL AND expires_at <= ?").bind(now + 3 * DAY).first();
+      const soon = await env.DB.prepare("SELECT COUNT(*) AS c FROM licenses WHERE status = 'active' AND expires_at IS NOT NULL AND expires_at <= ?").bind(now + DAY).first();
       const lic = await env.DB.prepare('SELECT * FROM licenses ORDER BY created_at DESC LIMIT 500').all();
       const events = await env.DB.prepare('SELECT * FROM events ORDER BY created_at DESC LIMIT 120').all();
       const sum1 = await env.DB.prepare('SELECT COALESCE(SUM(amount), 0) AS s FROM licenses').first();
@@ -374,8 +410,10 @@ export async function handleAdmin(request, env, url, cors) {
       try { body = await request.json(); } catch (_e) { return json({ ok: false, error: 'bad_request' }, 400, cors); }
       const guestName = cleanText(body.guestName, 80);
       if (!guestName) return json({ ok: false, error: 'guest_name_required' }, 400, cors);
-      const days = toInt(body.days, 1, 3650);
-      if (!days) return json({ ok: false, error: 'invalid_days' }, 400, cors);
+      const dur = durationInput(body);
+      if (!dur) return json({ ok: false, error: 'invalid_duration' }, 400, cors);
+      const minutes = dur.minutes;
+      const days = Math.max(1, Math.round(minutes / 1440));
       const amount = toInt(body.amount ?? 0, 0, 100000000);
       if (amount === null) return json({ ok: false, error: 'invalid_amount' }, 400, cors);
       const phone = cleanText(body.phone, 30);
@@ -390,8 +428,8 @@ export async function handleAdmin(request, env, url, cors) {
       if (!key) return json({ ok: false, error: 'key_generation_failed' }, 500, cors);
       const id = 'lic_' + randomHex(8);
       const now = Date.now();
-      await env.DB.prepare('INSERT INTO licenses (id, key, guest_name, phone, plan, notes, duration_days, amount, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
-        .bind(id, key, guestName, phone, plan, notes, days, amount, 'unused', now, now).run();
+      await env.DB.prepare('INSERT INTO licenses (id, key, guest_name, phone, plan, notes, duration_days, duration_minutes, amount, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+        .bind(id, key, guestName, phone, plan, notes, days, minutes, amount, 'unused', now, now).run();
       const row = await env.DB.prepare('SELECT * FROM licenses WHERE id = ?').bind(id).first();
       return json({ ok: true, license: publicLicense(row), serverNow: now }, 201, cors);
     }
@@ -420,23 +458,25 @@ export async function handleAdmin(request, env, url, cors) {
       await ensureExpired(env, row, now);
 
       if (action === 'renew') {
-        const days = toInt(body.days, 1, 3650);
-        if (!days) return json({ ok: false, error: 'invalid_days' }, 400, cors);
+        const dur = durationInput(body);
+        if (!dur) return json({ ok: false, error: 'invalid_duration' }, 400, cors);
+        const minutes = dur.minutes;
+        const days = Math.max(1, Math.round(minutes / 1440));
         const amount = toInt(body.amount ?? 0, 0, 100000000);
         if (amount === null) return json({ ok: false, error: 'invalid_amount' }, 400, cors);
         const note = cleanText(body.note, 300);
         const fromExpiry = row.status === 'active' && row.expires_at && row.expires_at > now;
         const base = fromExpiry ? row.expires_at : now;
-        const expiresAt = base + days * DAY;
+        const expiresAt = base + minutes * MIN;
         await env.DB.prepare("UPDATE licenses SET status = 'active', expires_at = ?, renewed_at = ?, updated_at = ?, revoked_at = NULL WHERE id = ?")
           .bind(expiresAt, now, now, id).run();
-        await env.DB.prepare('INSERT INTO renewals (id, license_id, days, amount, note, base, created_at, expires_at_after) VALUES (?,?,?,?,?,?,?,?)')
-          .bind('ren_' + randomHex(8), id, days, amount, note, fromExpiry ? 'expiry' : 'now', now, expiresAt).run();
+        await env.DB.prepare('INSERT INTO renewals (id, license_id, days, duration_minutes, amount, note, base, created_at, expires_at_after) VALUES (?,?,?,?,?,?,?,?,?)')
+          .bind('ren_' + randomHex(8), id, days, minutes, amount, note, fromExpiry ? 'expiry' : 'now', now, expiresAt).run();
         await addEvent(env, {
           type: 'renewed',
           license_id: id,
           guest_name: row.guest_name,
-          message: `${row.guest_name}'s access renewed for ${days} days (valid until ${fmtIST(expiresAt)}). Key ${row.key} works again.`,
+          message: `${row.guest_name}'s access renewed for ${formatDuration(minutes)} (valid until ${fmtIST(expiresAt)}). Key ${row.key} works again.`,
           read: 1
         }, now);
         const fresh = await env.DB.prepare('SELECT * FROM licenses WHERE id = ?').bind(id).first();

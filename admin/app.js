@@ -4,7 +4,10 @@
   'use strict';
   const API = 'https://astro-api.kodo-senpai.workers.dev';
   const TOKEN_KEY = 'mdastro.admin.session';
+  const MINUTE = 60000;
+  const HOUR = 3600000;
   const DAY = 86400000;
+  const MAX_MINUTES = 5256000; // 3650 days
 
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
@@ -43,6 +46,45 @@
   function fmtINR(n) {
     try { return '₹' + Number(n || 0).toLocaleString('en-IN'); } catch (_e) { return '₹' + (n || 0); }
   }
+  function durationMinutes(lic) {
+    const m = Number(lic && lic.duration_minutes);
+    if (Number.isFinite(m) && m > 0) return Math.floor(m);
+    return Math.max(1, Math.floor(Number(lic && lic.duration_days) || 30)) * 1440;
+  }
+  function formatDuration(minutes) {
+    const m = Math.max(1, Math.round(Number(minutes) || 0));
+    if (m < 60) return m + ' minute' + (m === 1 ? '' : 's');
+    const totalH = Math.floor(m / 60);
+    const remM = m % 60;
+    if (totalH < 24) return totalH + ' hour' + (totalH === 1 ? '' : 's') + (remM ? ' ' + remM + ' minute' + (remM === 1 ? '' : 's') : '');
+    const d = Math.floor(totalH / 24);
+    const h = totalH % 24;
+    return d + ' day' + (d === 1 ? '' : 's') + (h ? ' ' + h + ' hour' + (h === 1 ? '' : 's') : '');
+  }
+  function shortDuration(minutes) {
+    const m = Math.max(1, Math.round(Number(minutes) || 0));
+    if (m < 60) return m + 'm';
+    if (m < 1440) return (m % 60 === 0 ? (m / 60) + 'h' : Math.floor(m / 60) + 'h' + (m % 60) + 'm');
+    return (m % 1440 === 0 ? (m / 1440) + 'd' : Math.floor(m / 1440) + 'd' + Math.round((m % 1440) / 60) + 'h');
+  }
+  function setDurationInputs(minutes, numSel, unitSel) {
+    const n = $(numSel); const u = $(unitSel);
+    if (!n || !u) return;
+    const m = Math.max(1, Math.round(Number(minutes) || 0));
+    if (m >= 1440 && m % 1440 === 0) { n.value = String(m / 1440); u.value = 'day'; }
+    else if (m >= 60 && m % 60 === 0) { n.value = String(m / 60); u.value = 'hour'; }
+    else { n.value = String(m); u.value = 'minute'; }
+  }
+  function readDurationMinutes(numSel, unitSel) {
+    const nEl = $(numSel); const uEl = $(unitSel);
+    if (!nEl || !uEl) return null;
+    const raw = Number(String(nEl.value).trim());
+    if (!Number.isFinite(raw) || !Number.isInteger(raw) || raw < 1) return null;
+    const mult = uEl.value === 'minute' ? 1 : uEl.value === 'hour' ? 60 : 1440;
+    const minutes = raw * mult;
+    if (!Number.isSafeInteger(minutes) || minutes < 1 || minutes > MAX_MINUTES) return null;
+    return minutes;
+  }
   function errorText(code, fallback) {
     const map = {
       invalid_credentials: 'Wrong username or password.',
@@ -51,7 +93,7 @@
       origin_not_allowed: 'This portal is not allowed to reach the admin service. Check the admin origin setting.',
       admin_not_configured: 'Admin login is not configured on the server.',
       network: 'No internet connection. Check your connection and try again.',
-      invalid_days: 'Enter a valid duration between 1 and 3650 days.',
+      invalid_duration: 'Enter a valid duration (1 minute to 3650 days). Use minutes, hours or days.',
       invalid_amount: 'Enter a valid amount (0 or more).',
       guest_name_required: 'Guest name is required.',
       unauthorized: 'Please sign in again.',
@@ -107,9 +149,9 @@
       if (!session) return;
       if (Date.now() >= session.expiresAt - 1000) { signOut('Your session ended. Please sign in again.', true); return; }
       const sn = $('#sessionNote');
-      if (sn) sn.textContent = 'Signed in · session ends ' + timeOnly(session.expiresAt);
+      if (sn) sn.textContent = 'Signed in · session ends ' + timeOnly(session.expiresAt) + ' IST';
       if (data) { renderStats(); renderLicenses(); renderNotifBadge(); }
-    }, 20000);
+    }, 5000);
   }
   function signOut(message, isError) {
     const hadSession = !!session;
@@ -196,8 +238,8 @@
     if (!data) return;
     const s = data.stats || {};
     const cards = [
-      { label: 'Active keys', value: s.active || 0, hint: (s.expiringSoon || 0) + ' ending in 3 days', cls: 'green' },
-      { label: 'Expiring soon', value: s.expiringSoon || 0, hint: 'Within 3 days', cls: 'amber' },
+      { label: 'Active keys', value: s.active || 0, hint: (s.expiringSoon || 0) + ' ending in 24 hours', cls: 'green' },
+      { label: 'Expiring soon', value: s.expiringSoon || 0, hint: 'Within 24 hours', cls: 'amber' },
       { label: 'Expired', value: s.expired || 0, hint: 'Locked, waiting for renewal', cls: 'coral' },
       { label: 'Unused', value: s.unused || 0, hint: 'Not activated yet', cls: 'blue' },
       { label: 'Revoked', value: s.revoked || 0, hint: 'Stopped by admin', cls: 'coral' },
@@ -234,19 +276,24 @@
     const st = effectiveStatus(lic);
     if (st === 'active') {
       const diff = Math.max(0, (lic.expires_at || 0) - now());
-      const d = Math.floor(diff / DAY);
-      const h = Math.floor((diff % DAY) / 3600000);
-      const m = Math.max(1, Math.ceil((diff % 3600000) / 60000));
-      let left = d > 0 ? d + 'd ' + h + 'h left' : (h > 0 ? h + 'h ' + m + 'm left' : m + 'm left');
+      const totalSec = Math.max(0, Math.ceil(diff / 1000));
+      const d = Math.floor(totalSec / 86400);
+      const h = Math.floor((totalSec % 86400) / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      let left;
+      if (diff < HOUR) left = m + 'm ' + String(s).padStart(2, '0') + 's left';
+      else if (diff < DAY) left = h + 'h ' + m + 'm left';
+      else left = d + 'd ' + h + 'h left';
       if (diff <= 0) left = 'Ending now';
-      const warn = diff <= 3 * DAY && diff > 0;
+      const warn = diff <= DAY && diff > 0;
       return '<span class="valid-main">' + esc(left) + '</span><span class="valid-sub' + (warn ? ' warn' : '') + '">Ends ' + esc(fmt(lic.expires_at)) + '</span>';
     }
     if (st === 'expired') {
-      return '<span class="valid-main">Ended ' + esc(fmtShort(lic.expires_at)) + '</span><span class="valid-sub bad">Renew to unlock</span>';
+      return '<span class="valid-main">Ended ' + esc(fmt(lic.expires_at)) + '</span><span class="valid-sub bad">Renew to unlock</span>';
     }
     if (st === 'unused') {
-      return '<span class="valid-main">' + esc(lic.duration_days) + ' days from first login</span><span class="valid-sub">Not activated yet</span>';
+      return '<span class="valid-main">' + esc(formatDuration(durationMinutes(lic))) + ' from first login</span><span class="valid-sub">Not activated yet</span>';
     }
     return '<span class="valid-main">Stopped</span><span class="valid-sub bad">Revoked by admin</span>';
   }
@@ -273,7 +320,7 @@
     const rows = all.filter((lic) => {
       const st = effectiveStatus(lic);
       if (filter === 'expiring') {
-        if (st !== 'active' || !lic.expires_at || lic.expires_at - now() > 3 * DAY) return false;
+        if (st !== 'active' || !lic.expires_at || lic.expires_at - now() > DAY) return false;
       } else if (filter !== 'all' && st !== filter) return false;
       if (q) {
         const hay = [lic.guest_name, lic.phone, lic.key, lic.plan, lic.notes, lic.device_label].join(' ').toLowerCase();
@@ -287,7 +334,7 @@
       const paid = fmtINR(lic.amount || 0);
       const sub = [];
       if (lic.plan) sub.push(lic.plan);
-      if (lic.duration_days) sub.push(lic.duration_days + 'd');
+      if (lic.duration_days || lic.duration_minutes) sub.push(shortDuration(durationMinutes(lic)));
       const device = lic.device_label ? esc(lic.device_label) : (st === 'unused' ? '<span class="muted">Not bound</span>' : '<span class="muted">—</span>');
       return '<tr>' +
         '<td><span class="guest-name" title="' + esc(lic.guest_name) + '">' + esc(lic.guest_name) + '</span><span class="guest-sub">' + esc(lic.phone || 'No phone') + (sub.length ? ' · ' + esc(sub.join(' · ')) : '') + '</span></td>' +
@@ -341,14 +388,14 @@
   // ---------- create key ----------
   function showKeyResult(lic) {
     $('#newKeyText').textContent = lic.key;
-    $('#newKeyMeta').textContent = lic.guest_name + ' · ' + lic.duration_days + ' days from first login' + (lic.plan ? ' · ' + lic.plan : '') + (lic.amount ? ' · ' + fmtINR(lic.amount) + ' received' : '');
+    $('#newKeyMeta').textContent = lic.guest_name + ' · ' + formatDuration(durationMinutes(lic)) + ' from first login' + (lic.plan ? ' · ' + lic.plan : '') + (lic.amount ? ' · ' + fmtINR(lic.amount) + ' received' : '');
     $('#keyResult').hidden = false;
     $('#copyNewKey').dataset.key = lic.key;
   }
   function resetCreateForm() {
     $('#cfName').value = '';
     $('#cfPhone').value = '';
-    $('#cfDays').value = '30';
+    setDurationInputs(1440, '#cfDuration', '#cfUnit');
     $('#cfAmount').value = '';
     $('#cfPlan').value = '';
     $('#cfNotes').value = '';
@@ -361,22 +408,21 @@
     const errEl = $('#createError');
     errEl.hidden = true;
     const guestName = $('#cfName').value.trim();
-    const daysRaw = $('#cfDays').value.trim();
     const amountRaw = $('#cfAmount').value.trim();
     const phone = $('#cfPhone').value.trim();
     const plan = $('#cfPlan').value.trim();
     const notes = $('#cfNotes').value.trim();
-    const days = Number(daysRaw);
+    const durationMinutes = readDurationMinutes('#cfDuration', '#cfUnit');
     const amount = amountRaw === '' ? 0 : Number(amountRaw);
     if (!guestName) { errEl.textContent = 'Guest name is required.'; errEl.hidden = false; return; }
-    if (!Number.isInteger(days) || days < 1 || days > 3650) { errEl.textContent = errorText('invalid_days'); errEl.hidden = false; return; }
+    if (!durationMinutes) { errEl.textContent = errorText('invalid_duration'); errEl.hidden = false; return; }
     if (!Number.isInteger(amount) || amount < 0) { errEl.textContent = errorText('invalid_amount'); errEl.hidden = false; return; }
     const btn = $('#createBtn');
     btn.disabled = true;
     const old = btn.textContent;
     btn.textContent = 'Generating key…';
     try {
-      const j = await api('POST', '/api/admin/licenses', { guestName, phone, plan, days, amount, notes });
+      const j = await api('POST', '/api/admin/licenses', { guestName, phone, plan, durationMinutes, amount, notes });
       showKeyResult(j.license);
       toast('Key created for ' + j.license.guest_name, 'ok');
       $('#cfName').value = '';
@@ -409,20 +455,26 @@
       '</div>' +
       '<div class="note-box">' +
         (isActive
-          ? 'New days are added after the current expiry. The customer keeps using the same key without any break.'
-          : 'New days start from now. The same key starts working again on the customer’s device and the app unlocks by itself on its next check. Their profiles, chats and readings stay saved in the app.') +
+          ? 'New time is added after the current expiry. The customer keeps using the same key without any break.'
+          : 'New time starts from now. The same key starts working again on the customer’s device and the app unlocks by itself on its next check (within about 10 seconds). Their profiles, chats and readings stay saved in the app.') +
       '</div>' +
       '<form id="renewForm" class="form-grid" autocomplete="off" novalidate>' +
-        '<div class="row-2">' +
-          '<label class="field"><span>Add days *</span><input id="rnDays" type="number" min="1" max="3650" step="1" value="30" required></label>' +
+        '<div class="row-3">' +
+          '<label class="field"><span>Add duration *</span><input id="rnDuration" type="number" min="1" max="5256000" step="1" value="30" required></label>' +
+          '<label class="field"><span>Unit</span><select id="rnUnit"><option value="minute">Minutes</option><option value="hour">Hours</option><option value="day" selected>Days</option></select></label>' +
           '<label class="field"><span>Amount received (₹)</span><input id="rnAmount" type="number" min="0" max="100000000" step="1" value="0"></label>' +
         '</div>' +
         '<div class="chips" id="rnChips">' +
-          '<button type="button" class="chip" data-rn-days="7">7 days</button>' +
-          '<button type="button" class="chip" data-rn-days="30">30 days</button>' +
-          '<button type="button" class="chip" data-rn-days="90">90 days</button>' +
-          '<button type="button" class="chip" data-rn-days="180">6 months</button>' +
-          '<button type="button" class="chip" data-rn-days="365">1 year</button>' +
+          '<button type="button" class="chip" data-rn-minutes="10">10 min</button>' +
+          '<button type="button" class="chip" data-rn-minutes="15">15 min</button>' +
+          '<button type="button" class="chip" data-rn-minutes="30">30 min</button>' +
+          '<button type="button" class="chip" data-rn-minutes="60">1 hour</button>' +
+          '<button type="button" class="chip" data-rn-minutes="180">3 hours</button>' +
+          '<button type="button" class="chip" data-rn-minutes="360">6 hours</button>' +
+          '<button type="button" class="chip" data-rn-minutes="720">12 hours</button>' +
+          '<button type="button" class="chip" data-rn-minutes="1440">1 day</button>' +
+          '<button type="button" class="chip" data-rn-minutes="10080">7 days</button>' +
+          '<button type="button" class="chip" data-rn-minutes="43200">30 days</button>' +
         '</div>' +
         '<label class="field"><span>Payment note</span><input id="rnNote" type="text" maxlength="300" placeholder="UPI reference, cash, remark"></label>' +
         '<p class="form-error" id="rnError" hidden></p>' +
@@ -431,24 +483,24 @@
     );
     const chips = $('#rnChips');
     chips.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-rn-days]');
-      if (b) $('#rnDays').value = b.dataset.rnDays;
+      const b = e.target.closest('[data-rn-minutes]');
+      if (b) setDurationInputs(b.dataset.rnMinutes, '#rnDuration', '#rnUnit');
     });
     $('#renewForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const errEl = $('#rnError');
       errEl.hidden = true;
-      const days = Number($('#rnDays').value.trim());
+      const durationMinutes = readDurationMinutes('#rnDuration', '#rnUnit');
       const amount = Number($('#rnAmount').value.trim() || 0);
       const note = $('#rnNote').value.trim();
-      if (!Number.isInteger(days) || days < 1 || days > 3650) { errEl.textContent = errorText('invalid_days'); errEl.hidden = false; return; }
+      if (!durationMinutes) { errEl.textContent = errorText('invalid_duration'); errEl.hidden = false; return; }
       if (!Number.isInteger(amount) || amount < 0) { errEl.textContent = errorText('invalid_amount'); errEl.hidden = false; return; }
       const btn = $('#rnBtn');
       btn.disabled = true;
       const old = btn.textContent;
       btn.textContent = 'Saving…';
       try {
-        const j = await api('POST', '/api/admin/licenses/' + encodeURIComponent(lic.id) + '/renew', { days, amount, note });
+        const j = await api('POST', '/api/admin/licenses/' + encodeURIComponent(lic.id) + '/renew', { durationMinutes, amount, note });
         closeModal();
         toast('Access renewed for ' + j.license.guest_name + ' until ' + fmt(j.license.expires_at), 'ok', 4200);
         refresh(true);
@@ -483,7 +535,7 @@
       const l = j.license;
       const st = effectiveStatus(l);
       const renewals = (j.renewals || []).map((r) =>
-        '<div class="hist-item">+' + esc(r.days) + ' days · ' + esc(fmtINR(r.amount)) + ' · ' + esc(r.base === 'expiry' ? 'added after old expiry' : 'from payment time') + '<small>' + esc(fmt(r.created_at)) + ' · valid until ' + esc(fmt(r.expires_at_after)) + (r.note ? ' · ' + esc(r.note) : '') + '</small></div>'
+        '<div class="hist-item">+' + esc(formatDuration(r.duration_minutes != null ? r.duration_minutes : (r.days || 1) * 1440)) + ' · ' + esc(fmtINR(r.amount)) + ' · ' + esc(r.base === 'expiry' ? 'added after old expiry' : 'from payment time') + '<small>' + esc(fmt(r.created_at)) + ' · valid until ' + esc(fmt(r.expires_at_after)) + (r.note ? ' · ' + esc(r.note) : '') + '</small></div>'
       ).join('') || '<p class="muted">No renewals yet.</p>';
       const events = (j.events || []).map((ev) =>
         '<div class="hist-item"><strong>' + esc(ev.type) + '</strong> · ' + esc(fmt(ev.created_at)) + '<small>' + esc(ev.message) + '</small></div>'
@@ -495,7 +547,7 @@
           '<div class="ig"><span>Guest</span><strong>' + esc(l.guest_name) + '</strong></div>' +
           '<div class="ig"><span>Phone</span><strong>' + esc(l.phone || '—') + '</strong></div>' +
           '<div class="ig"><span>Plan / service</span><strong>' + esc(l.plan || '—') + '</strong></div>' +
-          '<div class="ig"><span>Base duration</span><strong>' + esc(l.duration_days) + ' days</strong></div>' +
+          '<div class="ig"><span>Base duration</span><strong>' + esc(formatDuration(durationMinutes(l))) + '</strong></div>' +
           '<div class="ig"><span>First payment</span><strong>' + esc(fmtINR(l.amount)) + '</strong></div>' +
           '<div class="ig"><span>Device</span><strong>' + esc(l.device_label || 'Not bound') + '</strong></div>' +
           '<div class="ig"><span>Created</span><strong>' + esc(fmt(l.created_at)) + '</strong></div>' +
@@ -544,7 +596,7 @@
     if (act === 'reset') {
       openConfirm({
         title: 'Reset device binding',
-        text: 'Remove the phone binding for ' + lic.guest_name + '? The key becomes unused and can be activated on a new phone. When it is activated there, the full ' + lic.duration_days + '-day duration starts again. Use this only when the guest changes phone.',
+        text: 'Remove the phone binding for ' + lic.guest_name + '? The key becomes unused and can be activated on a new phone. When it is activated there, the full ' + formatDuration(durationMinutes(lic)) + ' duration starts again. Use this only when the guest changes phone.',
         confirmLabel: 'Reset device',
         danger: true,
         onConfirm: async () => {
@@ -628,9 +680,27 @@
     $('#markAllRead').addEventListener('click', markAllRead);
     $('#notifList').addEventListener('click', handleNotifClick);
     $('#createForm').addEventListener('submit', handleCreate);
-    $('#dayChips').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-days]');
-      if (b) $('#cfDays').value = b.dataset.days;
+    $('#durationChips').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-minutes]');
+      if (b) setDurationInputs(b.dataset.minutes, '#cfDuration', '#cfUnit');
+    });
+    let deferredInstall = null;
+    const installBtn = $('#installBtn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstall = e;
+      if (installBtn) installBtn.hidden = false;
+    });
+    window.addEventListener('appinstalled', () => {
+      deferredInstall = null;
+      if (installBtn) installBtn.hidden = true;
+      toast('Admin app installed on this device', 'ok');
+    });
+    installBtn?.addEventListener('click', async () => {
+      if (!deferredInstall) return;
+      try { deferredInstall.prompt(); await deferredInstall.userChoice; } catch (_e) { /* ignore */ }
+      deferredInstall = null;
+      installBtn.hidden = true;
     });
     $('#copyNewKey').addEventListener('click', async () => {
       const ok = await copyText($('#copyNewKey').dataset.key || '');
@@ -659,6 +729,9 @@
 
   function init() {
     wire();
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      navigator.serviceWorker.register('/sw.js').catch(() => null);
+    }
     session = loadSession();
     if (session) {
       enterApp();

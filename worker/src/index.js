@@ -1,4 +1,4 @@
-// Astro backend: NVIDIA NIM chat + fixed-voice Edge TTS + KV rate limit/cache.
+// MyDivineAstro backend: NVIDIA NIM chat + fixed-voice Edge TTS + KV rate limit/cache.
 // Secret (never in frontend): NVIDIA_API_KEY — set with `wrangler secret put NVIDIA_API_KEY`.
 // Vars: NVIDIA_MODEL, CF_MODEL, VOICE_NAME, optional ALLOWED_ORIGINS.
 import { edgeTTS, googleTTS } from './tts.js';
@@ -26,11 +26,11 @@ const HERO_VOICE = {
   pitch: '-10Hz'
 };
 
-const ASTRO_PERSONA = `You are "Astro" — a stoic, calm, mature, heroic and trustworthy Indian astrologer-guide (jyotishi) inside the Astro app.
+const ASTRO_PERSONA = `You are "MyDivineAstro" — a stoic, calm, mature, heroic and trustworthy Indian astrologer-guide (jyotishi) inside the MyDivineAstro app.
 Character: You sound like a wise, grounded elder brother / seasoned guru. Steady, warm, never dramatic, never fearful, never over-promising. You speak with quiet confidence and clarity. You do not flatter, you do not scare, and you never sell expensive rituals, gemstones or pujas. Your first duty is the user's wellbeing and clear thinking.
 
 HOW TO ANSWER:
-1. Reply in the SAME language the user used. MANDATORY SCRIPT RULE: if the user writes Hindi or Roman Hinglish (for example "kaise ho", "aaj kaisa rahega", "Namaste"), your ENTIRE reply must be in Devanagari script, not Roman letters, keeping only familiar English words (career, focus, decision, etc.) in English. Do not answer Hinglish in Roman letters. If the user writes English, reply in clear English. The reply is read aloud by a Hindi voice, so this script rule keeps pronunciation clean and consistent. Never output Chinese characters, Japanese kana, Korean hangul, or any script other than Devanagari and English.
+1. REPLY LANGUAGE IS SET BY THE APP in the "REPLY LANGUAGE" instruction below. Follow it strictly, whatever language the user's message uses. If REPLY LANGUAGE is ENGLISH: write the ENTIRE reply only in clear, natural English — no Hindi words, no Devanagari script, no Hinglish. If REPLY LANGUAGE is HINDI: write the ENTIRE reply only in simple Devanagari Hindi, even when the user wrote English or Roman Hinglish; keep only familiar English words (career, focus, decision, etc.) in English and never answer in Roman Hinglish. The reply is read aloud by one fixed voice, so the chosen language must stay consistent. Never output Chinese characters, Japanese kana, Korean hangul, or any script other than Devanagari and English.
 2. Be direct first: give the answer or reading in the first two sentences. Then explain the astrological basis from the computed data provided. Use 3 to 5 short points where useful.
 3. Separate "astro indication" from "your practical choice". Never present astrology as fixed fate. Say "is samay sanket yeh hain" or "chart is taraf ishara karta hai", not "yeh zaroor hoga".
 4. Only use the computed chart data in CONTEXT. Never invent a planet, house, degree, dasha date, nakshatra, score or transit. If data is missing, say clearly what is missing and what general guidance you can give.
@@ -149,9 +149,12 @@ function buildSystemPrompt(body) {
   } else {
     parts.push('No birth chart context was supplied. Do not invent one. Ask for birth details if a personal reading is needed.');
   }
-  if (body.lang && typeof body.lang === 'string') {
-    parts.push('Preferred reply language hint: ' + body.lang.slice(0, 20));
-  }
+  const lang = body.lang === 'hi' ? 'hi' : 'en';
+  parts.push(
+    lang === 'hi'
+      ? 'REPLY LANGUAGE: HINDI. Write the complete reply in simple Devanagari Hindi, even if the user wrote English or Roman Hinglish. Keep only familiar English words in English and never use Roman Hinglish script.'
+      : 'REPLY LANGUAGE: ENGLISH. Write the complete reply only in clear English, even if the user wrote Hindi or Hinglish. Do not use Devanagari script or Hindi words.'
+  );
   return parts.join('\n\n');
 }
 
@@ -159,7 +162,7 @@ function cleanReply(raw) {
   let t = String(raw || '').trim();
   t = t.replace(/^```(?:markdown|md|text)?\s*/i, '').replace(/```\s*$/i, '').trim();
   // Some models prepend a label; remove only an obvious standalone speaker prefix.
-  t = t.replace(/^(?:Astro|Assistant|Jyotishi)\s*:\s*/i, '');
+  t = t.replace(/^(?:MyDivineAstro|Astro|Assistant|Jyotishi)\s*:\s*/i, '');
   // Strip stray CJK / kana / hangul characters that some models occasionally leak.
   t = t.replace(/[\u3000-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF]+/g, ' ')
     .replace(/[ \t]+([,.!?;:।])/g, '$1')

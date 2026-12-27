@@ -2,6 +2,7 @@
 // reveals text as each chunk starts, and keeps one fixed calm male voice.
 import { fetchTTS } from './ai.js';
 import { getSettings } from './store.js';
+import { T } from './i18n.js';
 
 const SILENT_WAV = '/app/assets/audio/silence.wav';
 const ttsCache = new Map();
@@ -193,7 +194,7 @@ export async function speakSynced(text, targetEl, opts = {}) {
   let spokenAny = false;
   let cancelled = false;
   if (targetEl) {
-    targetEl.textContent = opts.placeholder || 'आवाज़ तैयार हो रही है…';
+    targetEl.textContent = opts.placeholder || T('Preparing voice…', 'आवाज़ तैयार हो रही है…');
     targetEl.classList.add('is-speaking');
   }
   const reveal = (chunk) => {

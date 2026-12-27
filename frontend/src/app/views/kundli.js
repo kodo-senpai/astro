@@ -3,6 +3,7 @@ import { esc, icon } from '../ui.js';
 import { northChartSvg, southChartSvg, planetLegend } from '../chart-svg.js';
 import { buildVarga, buildReadingContext } from '../ephemeris.js';
 import { aiBlock } from './dashboard.js';
+import { T } from '../i18n.js';
 
 function computeYogas(c) {
   const out = [];
@@ -11,7 +12,10 @@ function computeYogas(c) {
   const jupFromMoon = moonHouse(p.jupiter.sign);
   out.push({
     name: 'गजकेसरी योग', en: 'Gajakesari Yoga', present: [1, 4, 7, 10].includes(jupFromMoon),
-    detail: `गुरु चंद्र से ${jupFromMoon}वें भाव में — ${[1, 4, 7, 10].includes(jupFromMoon) ? 'केंद्र में होने से मानसिक बल, प्रतिष्ठा और सही निर्णय की क्षमता बढ़ती है।' : 'केंद्र में न होने से यह विशेष योग नहीं बनता।'}`
+    detail: T(
+      `Jupiter is in house ${jupFromMoon} from the Moon — ${[1, 4, 7, 10].includes(jupFromMoon) ? 'being in a kendra, it increases mental strength, reputation and the ability to make the right decisions.' : 'not being in a kendra, this special Yoga does not form.'}`,
+      `गुरु चंद्र से ${jupFromMoon}वें भाव में — ${[1, 4, 7, 10].includes(jupFromMoon) ? 'केंद्र में होने से मानसिक बल, प्रतिष्ठा और सही निर्णय की क्षमता बढ़ती है।' : 'केंद्र में न होने से यह विशेष योग नहीं बनता।'}`
+    )
   });
   out.push({
     name: 'बुधादित्य योग', en: 'Budhaditya Yoga', present: p.sun.sign === p.mercury.sign,

@@ -1,5 +1,5 @@
-/* Astro service worker: offline app shell + runtime cache for hashed bundles. API calls are never cached. */
-const VERSION = 'astro-shell-v1.0.1';
+/* MyDivineAstro service worker: offline app shell + runtime cache for hashed bundles. API calls are never cached. */
+const VERSION = 'astro-shell-v1.0.3';
 const SHELL = [
   '/app/', '/app/index.html', '/app/config.js', '/app/manifest.webmanifest',
   '/app/icons/icon-192.png', '/app/icons/icon-512.png', '/app/icons/apple-touch-icon.png',
@@ -7,11 +7,18 @@ const SHELL = [
   '/app/fonts/hind-400-dev.woff2', '/app/fonts/hind-400-lat.woff2', '/app/fonts/hind-700-dev.woff2', '/app/fonts/hind-700-lat.woff2', '/app/fonts/space-700-lat.woff2',
   '/app/assets/audio/sfx.mp3', '/app/assets/audio/silence.wav'
 ];
+// Real Rider-Waite-Smith card artwork (78 WebP files) for offline tarot.
+const TAROT_RANKS = ['ace', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'page', 'knight', 'queen', 'king'];
+const TAROT_IMAGES = [
+  ...Array.from({ length: 22 }, (_, i) => '/app/assets/tarot/major-' + String(i).padStart(2, '0') + '.webp'),
+  ...['wands', 'cups', 'swords', 'pentacles'].flatMap((suit) => TAROT_RANKS.map((rank) => '/app/assets/tarot/' + suit + '-' + rank + '.webp'))
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(VERSION);
     await Promise.all(SHELL.map((url) => cache.add(new Request(url, { cache: 'reload' })).catch(() => null)));
+    await Promise.all(TAROT_IMAGES.map((url) => cache.add(new Request(url, { cache: 'reload' })).catch(() => null)));
     // Discover hashed entry bundles (app JS/CSS) and ephemeris WASM/data from the built HTML.
     try {
       const res = await fetch('/app/index.html', { cache: 'reload' });

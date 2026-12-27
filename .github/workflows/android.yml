@@ -1,4 +1,4 @@
-name: Build Astro APK
+name: Build MyDivineAstro APK
 
 on:
   push:
@@ -32,7 +32,7 @@ jobs:
       - name: Prepare debug signing key
         run: |
           mkdir -p ~/.android
-          keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Astro Debug, OU=Astro, O=Astro, L=New Delhi, ST=Delhi, C=IN"
+          keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=MyDivineAstro Debug, OU=MyDivineAstro, O=MyDivineAstro, L=New Delhi, ST=Delhi, C=IN"
 
       - name: Build release APK
         working-directory: android
@@ -54,12 +54,12 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-build-${{ github.run_number }}
-          name: Astro Android APK — build ${{ github.run_number }}
+          name: MyDivineAstro Android APK — build ${{ github.run_number }}
           body: |
-            Astro — AI Jyotish Android APK (sideload build).
+            MyDivineAstro — AI Jyotish Android APK (sideload build).
 
             - Loads the live PWA at https://astro-dtx.pages.dev/app/ in a WebView
-            - Native Hindi/Hinglish/English voice input bridge with mic permission
+            - Default English UI with a Hindi switch; native Hindi/Hinglish/English voice input bridge with mic permission
             - Signed with the standard debug key so it installs directly on Android 7+
             - Download: `astro.apk` below
 

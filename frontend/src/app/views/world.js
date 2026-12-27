@@ -4,6 +4,7 @@ import { computeWestern, computeAspects, computeChinese, buildReadingContext } f
 import { SIGNS } from '../vedic-data.js';
 import { westernWheelSvg } from '../chart-svg.js';
 import { aiBlock } from './dashboard.js';
+import { T, localize } from '../i18n.js';
 
 export async function render(ctx) {
   const d = await ctx.ensureData();
@@ -93,7 +94,7 @@ export async function render(ctx) {
           <h4>${esc(chinese.elementHi)} ${esc(chinese.animalHi)} <small>${esc(chinese.elementEn)} ${esc(chinese.animalEn)}</small></h4>
           <p><strong>स्वभाव:</strong> ${esc(chinese.animalTraits)}</p>
           <p><strong>तत्व:</strong> ${esc(chinese.elementTraits)}</p>
-          <p><strong>ध्रुवता:</strong> ${esc(chinese.polarityHi)} — ${chinese.polarity === 'Yang' ? 'सक्रिय, बाहर की ओर बढ़ने वाली ऊर्जा' : 'ग्रहणशील, भीतर की ओर गहराई'}</p>
+          <p><strong>ध्रुवता:</strong> ${esc(localize(chinese.polarityHi))} — ${chinese.polarity === 'Yang' ? T('Active, outward-moving energy', 'सक्रिय, बाहर की ओर बढ़ने वाली ऊर्जा') : T('Receptive, inward depth', 'ग्रहणशील, भीतर की ओर गहराई')}</p>
         </div>
       </div>
       <p class="small-note">चीनी सौर वर्ष की शुरुआत लगभग 4 फ़रवरी (ली चुन) से मानी गई है। जन्म 1 जनवरी से 3 फ़रवरी के बीच हो तो पिछले वर्ष का पशु लग सकता है।</p>

@@ -3,6 +3,7 @@ import { esc, icon } from '../ui.js';
 import { computeNumerology, NUM_CORE_HELP } from '../numerology.js';
 import { buildReadingContext } from '../ephemeris.js';
 import { aiBlock } from './dashboard.js';
+import { T, localize } from '../i18n.js';
 
 let extra = { name: '', date: '', phone: '', vehicle: '', house: '' };
 let boundProfileId = '';
@@ -30,7 +31,7 @@ export async function render(ctx) {
     <div>
       <p class="view-date">अंक ज्योतिष · ${esc(name)} · ${esc(date)}</p>
       <h1 class="view-title">आपके नाम का गणित <span class="title-dot">।</span></h1>
-      <p class="view-sub">${esc(NUM_CORE_HELP)} एक ही जन्म तिथि से मूलांक, भाग्यांक, लाइफ पाथ और लो शू ग्रिड — सब साथ में।</p>
+      <p class="view-sub">${esc(localize(NUM_CORE_HELP))} ${T('Moolank, Bhagyank, Life Path and Lo Shu Grid — all from the same birth date.', 'एक ही जन्म तिथि से मूलांक, भाग्यांक, लाइफ पाथ और लो शू ग्रिड — सब साथ में।')}</p>
     </div>
   </div>
 
@@ -38,8 +39,8 @@ export async function render(ctx) {
     ${[driver, conductor, life, chal].map((it, i) => `<article class="num-hero-card card ${['coral', 'teal', 'yellow', 'lav'][i]}">
       <span class="eyebrow dark">${esc(it.label)}</span>
       <div class="num-big">${it.value}</div>
-      <h3>${esc(it.info.title)}</h3>
-      <p>${esc(it.info.planet)} · ${esc(it.info.traits.split(',')[0])}</p>
+      <h3>${esc(localize(it.info.title))}</h3>
+      <p>${esc(localize(it.info.planet))} · ${esc(localize(it.info.traits).split(',')[0])}</p>
     </article>`).join('')}
   </section>
 

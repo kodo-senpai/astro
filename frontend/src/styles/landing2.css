@@ -244,3 +244,9 @@
   .lp-mage,.lp-float,.lp-tcard.front,.lp-tarot-star,.lp-spark,.lp-live,.lp-dl-badge{animation:none !important;}
   .lp-ticker-track{animation:none;} .lp-wave i{animation:none;transform:scaleY(1.1);}
 }
+
+/* Language switch button */
+.lp-lang-btn{display:inline-flex;align-items:center;justify-content:center;height:38px;padding:0 12px;border:2.5px solid var(--lp-ink);border-radius:999px;background:var(--lp-white);color:var(--lp-ink);font-family:inherit;font-weight:700;font-size:.8rem;line-height:1;box-shadow:2px 2px 0 var(--lp-ink);cursor:pointer;white-space:nowrap;flex:none;margin-left:auto;}
+.lp-lang-btn:hover{background:#FFF3C4;}
+.lp-lang-btn:active{transform:translate(2px,2px);box-shadow:none;}
+@media (max-width:560px){.lp-lang-btn{height:34px;padding:0 10px;font-size:.74rem;}}

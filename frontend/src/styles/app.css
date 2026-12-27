@@ -7,3 +7,14 @@
 @import './chat.css';
 @import './onboarding.css';
 @import './responsive.css';
+
+/* Language controls */
+.lang-btn{font-family:var(--font-display);font-weight:700;font-size:.68rem;letter-spacing:.02em;padding:0 6px;}
+.lang-choice{display:inline-flex;gap:6px;border:2px solid var(--ink);border-radius:12px;padding:4px;background:var(--white);box-shadow:2px 2px 0 var(--ink);}
+.lang-opt{font-family:inherit;font-weight:700;font-size:.8rem;line-height:1.2;border:0;border-radius:8px;background:transparent;color:var(--ink);padding:7px 16px;cursor:pointer;}
+.lang-opt:hover{background:var(--yellow-soft);}
+.lang-opt.active{background:var(--yellow);box-shadow:1.5px 1.5px 0 var(--ink);}
+.lang-pill{font-family:inherit;font-weight:700;font-size:.72rem;line-height:1.2;border:2px solid var(--ink);border-radius:999px;background:var(--white);color:var(--ink);padding:5px 12px;cursor:pointer;box-shadow:1.5px 1.5px 0 var(--ink);flex:none;}
+.lang-pill:hover{background:var(--yellow-soft);}
+.onboard-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px;}
+.nav-text small:empty{display:none;}

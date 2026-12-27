@@ -1,11 +1,12 @@
 // Dashboard / Aaj — daily overview, panchang snapshot, gochar snapshot and AI daily guidance.
 import { esc, icon } from '../ui.js';
+import { getLang, T, localize } from '../i18n.js';
 import { formatDate } from '../ephemeris.js';
 
 export function aiBlock(mode, { title = 'AI मार्गदर्शन', btnText = 'AI से पढ़ें', hint = '' } = {}) {
   return `<div class="ai-panel card" data-ai-panel="${esc(mode)}">
     <div class="ai-panel-head">
-      <div class="ai-mark"><img src="/app/assets/img/astro-avatar.webp" alt="Astro" width="40" height="40" loading="lazy"></div>
+      <div class="ai-mark"><img src="/app/assets/img/astro-avatar.webp" alt="MyDivineAstro" width="40" height="40" loading="lazy"></div>
       <div><h3>${esc(title)}</h3><p>${esc(hint || 'आपकी कुंडली और आज के ग्रहों के आधार पर सटीक, शांत और व्यावहारिक उत्तर।')}</p></div>
     </div>
     <div class="ai-actions">
@@ -19,7 +20,7 @@ export function aiBlock(mode, { title = 'AI मार्गदर्शन', btn
 export async function render(ctx) {
   const d = await ctx.ensureData();
   const { profile: p, chart: c, panchang: pan, transits: tr, dasha: da } = d;
-  const todayLabel = new Intl.DateTimeFormat('hi-IN', { timeZone: p.place.tz, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+  const todayLabel = new Intl.DateTimeFormat(getLang() === 'hi' ? 'hi-IN' : 'en-IN', { timeZone: p.place.tz, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
   const cur = da.current;
   const sade = tr.sadeSati;
   const sat = tr.byKey.saturn;
@@ -30,7 +31,7 @@ export async function render(ctx) {
   <div class="view-head">
     <div>
       <p class="view-date">${esc(todayLabel)} · ${esc(p.place.name)}</p>
-      <h1 class="view-title">नमस्ते, ${esc(p.name || 'साधक')} <span class="title-dot">।</span></h1>
+      <h1 class="view-title">${T('Hello', 'नमस्ते')}, ${esc(p.name || T('Seeker', 'साधक'))}<span class="title-dot">${T('.', ' ।')}</span></h1>
       <p class="view-sub">आज के ग्रह, पंचांग और आपकी कुंडली — एक शांत दृष्टि।</p>
     </div>
     <div class="view-head-actions">
@@ -44,10 +45,10 @@ export async function render(ctx) {
     <div class="hero-copy">
       <span class="eyebrow"><span class="pulse-dot"></span> आज का विशेष मार्गदर्शन</span>
       <h2>ग्रह आपकी बात सुन रहे हैं।<br><span class="marker">आप सही दिशा चुनें।</span></h2>
-      <p>आस्त्रो आपकी जन्म कुंडली, आज के पंचांग और चल रहे गोचर को जोड़कर सीधी, भरोसेमंद बात कहता है — बिना डर और बिना बढ़ा-चढ़ाकर।</p>
+      <p>MyDivineAstro आपकी जन्म कुंडली, आज के पंचांग और चल रहे गोचर को जोड़कर सीधी, भरोसेमंद बात कहता है — बिना डर और बिना बढ़ा-चढ़ाकर।</p>
       <div class="hero-actions">
         <button class="btn ink" type="button" data-ai-mode="daily">${icon('sparkles')} आज का AI मार्गदर्शन</button>
-        <a class="btn paper" href="#/chat">${icon('chat')} आस्त्रो से पूछें</a>
+        <a class="btn paper" href="#/chat">${icon('chat')} MyDivineAstro से पूछें</a>
       </div>
       <div class="hero-badges">
         <span>${icon('lock')} Swiss Ephemeris</span>
@@ -118,7 +119,7 @@ export async function render(ctx) {
       </div>
       <div class="gochar-snap ${sade.active ? 'warn' : 'calm'}">
         <div class="gochar-badge">${icon(sade.active ? 'alert' : 'check')}</div>
-        <p>${esc(sade.active ? sade.phaseHi + ' — ' + sade.note : 'साढ़े साती सक्रिय नहीं है। शनि आपके चंद्र से ' + sat.houseMoon + 'वें भाव में हैं — धैर्य और निरंतरता आपकी शक्ति है।')}</p>
+        <p>${esc(sade.active ? localize(sade.phaseHi) + ' — ' + localize(sade.note) : T('Sade Sati is not active. Saturn is in house ' + sat.houseMoon + ' from your Moon — patience and consistency are your strength.', 'साढ़े साती सक्रिय नहीं है। शनि आपके चंद्र से ' + sat.houseMoon + 'वें भाव में हैं — धैर्य और निरंतरता आपकी शक्ति है।'))}</p>
       </div>
       <div class="transit-mini">
         <div><span class="planet-dot" style="background:${esc(sat.color)}"></span><span>शनि</span><strong>${esc(sat.signHi)} · चंद्र से भाव ${sat.houseMoon}</strong></div>
@@ -150,8 +151,8 @@ export async function render(ctx) {
         <div class="guide-copy"><span class="tag">ब्रह्मांडीय दृष्टि</span><h3>ज्योतिष का व्यापक नक्शा</h3><p>कुंडली, गोचर, दशा और वर्षफल — गणित की सटीकता, भाषा की सरलता।</p></div>
       </article>
       <article class="guide-card card yellow">
-        <div class="guide-art tarot"><img src="/app/assets/img/tarot-mage.webp" alt="Astro — the tarot mage" width="816" height="692" loading="lazy"></div>
-        <div class="guide-copy"><span class="tag">आस्त्रो</span><h3>टैरो और अंतर्ज्ञान</h3><p>जब मन में सवाल हो, कार्ड आईने की तरह साफ दिशा दिखाते हैं।</p></div>
+        <div class="guide-art tarot"><img src="/app/assets/img/tarot-mage.webp" alt="MyDivineAstro — the tarot mage" width="816" height="692" loading="lazy"></div>
+        <div class="guide-copy"><span class="tag">MyDivineAstro</span><h3>टैरो और अंतर्ज्ञान</h3><p>जब मन में सवाल हो, कार्ड आईने की तरह साफ दिशा दिखाते हैं।</p></div>
       </article>
       <article class="guide-card card teal">
         <div class="guide-art shika"><img src="/app/assets/img/shikamaru.webp" alt="Shikamaru strategy card" width="360" height="640" loading="lazy"></div>

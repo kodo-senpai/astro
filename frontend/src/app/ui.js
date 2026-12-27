@@ -1,5 +1,6 @@
 // Shared UI helpers: escaping, lightweight markdown, icons, modals, toasts, geocoding.
 import { CITY_FALLBACK } from './vedic-data.js';
+import { getLang, T } from './i18n.js';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -271,11 +272,11 @@ export function todayStr(tz) {
 export function prettyDate(dateStr, opts = {}) {
   try {
     const d = new Date(dateStr + 'T12:00:00Z');
-    return new Intl.DateTimeFormat('hi-IN', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric', ...opts }).format(d);
+    return new Intl.DateTimeFormat(getLang() === 'hi' ? 'hi-IN' : 'en-IN', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric', ...opts }).format(d);
   } catch (_e) { return dateStr; }
 }
 
-export function spinner(label = 'गणना हो रही है…') {
+export function spinner(label = T('Calculating…', 'गणना हो रही है…')) {
   return `<div class="loading-inline"><span class="spinner"></span><span>${esc(label)}</span></div>`;
 }
 

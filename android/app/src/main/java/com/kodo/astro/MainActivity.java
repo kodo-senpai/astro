@@ -25,7 +25,7 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 
 /**
- * Astro Android wrapper: loads the live PWA in a WebView and adds a native speech-recognition bridge.
+ * MyDivineAstro Android wrapper: loads the live PWA in a WebView and adds a native speech-recognition bridge.
  * The web app calls window.AndroidApp.startVoiceInput() from its mic button; results come back through
  * window.onNativeVoice(text) / window.onNativeVoiceCancel() / window.onNativeVoiceError(code).
  */
@@ -35,19 +35,20 @@ public class MainActivity extends Activity {
     private static final int REQ_MIC_PERMISSION = 4101;
     private static final int REQ_VOICE_INPUT = 4102;
     private static final String OFFLINE_HTML =
-            "<!doctype html><html lang='hi'><head><meta charset='utf-8'>" +
-            "<meta name='viewport' content='width=device-width,initial-scale=1'><title>Astro — ऑफ़लाइन</title>" +
+            "<!doctype html><html lang='en'><head><meta charset='utf-8'>" +
+            "<meta name='viewport' content='width=device-width,initial-scale=1'><title>MyDivineAstro — Offline</title>" +
             "<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;" +
             "background:#FDF3E7;color:#1B1A17;font-family:system-ui,sans-serif;padding:20px}" +
             ".c{max-width:380px;width:100%;background:#FFFDF8;border:3px solid #1B1A17;border-radius:22px;box-shadow:6px 6px 0 #1B1A17;padding:26px 22px;text-align:center}" +
             ".e{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.06em;background:#FFD84D;border:2px solid #1B1A17;border-radius:99px;padding:3px 10px;box-shadow:2px 2px 0 #1B1A17}" +
             "h1{font-size:1.45rem;margin:14px 0 6px}p{font-size:.9rem;line-height:1.6;color:#5C5446;margin:0 0 16px}" +
             "button{font:inherit;font-weight:700;border:2.5px solid #1B1A17;border-radius:13px;background:#FF6B5E;padding:11px 18px;box-shadow:3px 3px 0 #1B1A17;cursor:pointer}" +
-            "</style></head><body><div class='c'><span class='e'>OFFLINE</span><h1>इंटरनेट नहीं मिला</h1>" +
-            "<p>आस्त्रो खोलने के लिए एक बार इंटरनेट से जुड़ें। इसके बाद ऐप ऑफ़लाइन भी काम करेगा।</p>" +
-            "<button onclick=\"location.href='" + APP_URL + "'\">फिर कोशिश करें</button></div></body></html>";
+            "</style></head><body><div class='c'><span class='e'>OFFLINE</span><h1>No internet connection</h1>" +
+            "<p>Connect to the internet once to open MyDivineAstro. After that the app works offline too.</p>" +
+            "<button onclick=\"location.href='" + APP_URL + "'\">Try again</button></div></body></html>";
 
     private WebView webView;
+    private String voiceLang = "en-IN";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -131,7 +132,8 @@ public class MainActivity extends Activity {
     // ---------- Native voice input bridge ----------
     private class AstroBridge {
         @JavascriptInterface
-        public void startVoiceInput() {
+        public void startVoiceInput(final String lang) {
+            voiceLang = (lang != null && lang.toLowerCase().startsWith("hi")) ? "hi-IN" : "en-IN";
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
@@ -152,10 +154,11 @@ public class MainActivity extends Activity {
     private void launchVoiceRecognizer() {
         Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN");
-        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "hi-IN");
+        final boolean hindi = voiceLang.startsWith("hi");
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, voiceLang);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, voiceLang);
         intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
-        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "आस्त्रो से पूछें…");
+        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, hindi ? "MyDivineAstro से पूछें…" : "Ask MyDivineAstro…");
         if (intent.resolveActivity(getPackageManager()) == null) {
             callJs("onNativeVoiceError", JSONObject.quote("no_speech_service"));
             return;

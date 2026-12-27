@@ -2,6 +2,7 @@
 import { esc, icon } from '../ui.js';
 import { computeLalKitab, buildReadingContext } from '../ephemeris.js';
 import { aiBlock } from './dashboard.js';
+import { T, localize } from '../i18n.js';
 
 export async function render(ctx) {
   const d = await ctx.ensureData();
@@ -30,8 +31,8 @@ export async function render(ctx) {
     <div class="card-head"><div><span class="eyebrow dark">लाल किताब चार्ट</span><h3>12 स्थिर घर</h3></div><span class="chip plain">मेष 1 से मीन 12</span></div>
     <div class="lal-grid">
       ${lal.houses.map((h) => `<div class="lal-house ${h.planets.length ? 'filled' : ''}">
-        <div class="lal-house-head"><span>घर ${h.n}</span><strong>${esc(h.name)}</strong></div>
-        <small>${esc(h.theme)}</small>
+        <div class="lal-house-head"><span>घर ${h.n}</span><strong>${esc(localize(h.name))}</strong></div>
+        <small>${esc(localize(h.theme))}</small>
         <div class="lal-planets">
           ${h.planets.length ? h.planets.map((p) => `<span class="lal-planet" style="border-color:${esc(p.color)}"><i style="background:${esc(p.color)}"></i>${esc(p.hi)} <small>${esc(p.signHi)}</small></span>`).join('') : '<span class="lal-empty">खाली</span>'}
         </div>
@@ -45,13 +46,13 @@ export async function render(ctx) {
       ${lal.planets.map((p, i) => `<details class="lal-item" ${i < 2 ? 'open' : ''}>
         <summary>
           <span class="lal-symbol" style="background:${esc(p.color)}">${esc(p.symbol)}</span>
-          <span class="lal-sum"><strong>${esc(p.hi)} <small>${esc(p.en)}</small></strong><small>${esc(p.signHi)} = घर ${p.lalHouse} · ${esc(p.houseName)}</small></span>
-          <span class="pill ${p.status.includes('जागृत') ? 'mint' : p.status.includes('सुप्त') ? 'pink' : p.status.includes('सयंत') ? 'yellow' : 'plain'}">${esc(p.status)}</span>
+          <span class="lal-sum"><strong>${esc(localize(p.hi))} <small>${esc(p.en)}</small></strong><small>${esc(localize(p.signHi))} = ${esc(T('House ' + p.lalHouse, 'घर ' + p.lalHouse))} · ${esc(localize(p.houseName))}</small></span>
+          <span class="pill ${p.status.includes('जागृत') ? 'mint' : p.status.includes('सुप्त') ? 'pink' : p.status.includes('सयंत') ? 'yellow' : 'plain'}">${esc(localize(p.status))}</span>
           ${icon('chevDown', 'chev')}
         </summary>
         <div class="lal-body">
-          <div><span class="mini-label">प्रभाव</span><p>${esc(p.effect)}</p></div>
-          <div class="upay-box"><span class="mini-label">${icon('sparkles')} सरल उपाय</span><p>${esc(p.upay)}</p></div>
+          <div><span class="mini-label">प्रभाव</span><p>${esc(localize(p.effect))}</p></div>
+          <div class="upay-box"><span class="mini-label">${icon('sparkles')} सरल उपाय</span><p>${esc(localize(p.upay))}</p></div>
         </div>
       </details>`).join('')}
     </div>

@@ -2,6 +2,7 @@
 import { esc, icon } from '../ui.js';
 import { buildReadingContext, formatDate } from '../ephemeris.js';
 import { aiBlock } from './dashboard.js';
+import { T } from '../i18n.js';
 
 export async function render(ctx) {
   const d = await ctx.ensureData();
@@ -51,7 +52,7 @@ export async function render(ctx) {
             <td>${esc(t.nakshatraHi)} <small>पद ${t.pada}</small></td>
             <td><strong>भाव ${t.houseMoon}</strong></td>
             <td>भाव ${t.houseLagna}</td>
-            <td>${t.nextSign ? `${esc(t.nextSign.signHi)} <small>${esc(formatDate(t.nextSign.ms, p.place.tz))}${t.nextSign.retroMove ? ' · वापसी' : ''}</small>` : '—'}</td>
+            <td>${t.nextSign ? `${esc(t.nextSign.signHi)} <small>${esc(formatDate(t.nextSign.ms, p.place.tz))}${t.nextSign.retroMove ? T(' · Back', ' · वापसी') : ''}</small>` : '—'}</td>
           </tr>`).join('')}
         </tbody>
       </table>

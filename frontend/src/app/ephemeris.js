@@ -1,6 +1,7 @@
 // Astro calculation engine — Swiss Ephemeris WASM (Lahiri sidereal, whole-sign Vedic charts,
 // tropical Placidus for Western charts). All calculations run on-device.
 import SwissEph from 'swisseph-wasm';
+import { getLang, localize } from './i18n.js';
 import {
   SIGNS, PLANETS, PLANET_BY_KEY, NAKSHATRAS, DASHA_SEQUENCE, DASHA_BY_KEY, NAKSHATRA_LORDS,
   TITHI_NAMES, TITHI_NAMES_KRISHNA, YOGA_NAMES, KARANA_MOVABLE, WEEKDAYS_HI, WEEKDAYS_EN,
@@ -84,7 +85,7 @@ export function localToUtcMs(dateStr, timeStr, tz) {
 
 export function formatInTz(ms, tz, opts = {}) {
   try {
-    return new Intl.DateTimeFormat('en-IN', {
+    return new Intl.DateTimeFormat(getLang() === 'hi' ? 'hi-IN' : 'en-IN', {
       timeZone: tz, day: '2-digit', month: 'short', year: 'numeric', ...opts
     }).format(new Date(ms));
   } catch (_e) {
@@ -619,7 +620,10 @@ export function computeLalKitab(chart) {
     const lalHouse = p.sign + 1; // fixed zodiac: Aries = ghar 1 ... Pisces = ghar 12
     const info = LAL_PLANET_THEME[p.key];
     const h = LAL_HOUSES[lalHouse - 1];
-    const specific = LAL_SPECIFIC[`${p.key}-${lalHouse}`] || `${info.theme} का प्रभाव ${lalHouse}वें घर (${h.theme}) पर दिखता है।`;
+    const specificBase = LAL_SPECIFIC[`${p.key}-${lalHouse}`];
+    const specific = getLang() === 'hi'
+      ? (specificBase || `${info.theme} का प्रभाव ${lalHouse}वें घर (${h.theme}) पर दिखता है।`)
+      : (specificBase ? localize(specificBase) : `${localize(info.theme)} influences house ${lalHouse} (${localize(h.theme)}).`);
     let status = 'सामान्य';
     if (p.dignity.code === 'exalted' || p.dignity.code === 'own' || p.dignity.code === 'moolatrikona') status = 'जागृत (बलवान)';
     else if (p.dignity.code === 'debilitated') status = 'सुप्त (कमजोर)';

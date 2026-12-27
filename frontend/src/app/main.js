@@ -15,6 +15,7 @@ import {
 import { generateReading } from './ai.js';
 import { speakSynced, stopSpeaking, unlockAudio, showTextImmediately } from './voice.js';
 import { playSfx } from './sfx.js';
+import { initI18n, getLang, setLang, T, localize } from './i18n.js';
 
 import * as dashboardView from './views/dashboard.js';
 import * as kundliView from './views/kundli.js';
@@ -32,7 +33,7 @@ import * as chatView from './views/chat.js';
 
 const ROUTES = {
   home: { label: 'आज', en: 'Today', icon: 'home', view: dashboardView, blurb: 'आज का पंचांग, गोचर, दशा और AI संदेश', group: 'main' },
-  chat: { label: 'AI ज्योतिष', en: 'AI Astrologer', icon: 'chat', view: chatView, blurb: 'आस्त्रो से कुछ भी पूछें — आवाज़ के साथ', group: 'main' },
+  chat: { label: 'AI ज्योतिष', en: 'AI Astrologer', icon: 'chat', view: chatView, blurb: 'MyDivineAstro से कुछ भी पूछें — आवाज़ के साथ', group: 'main' },
   kundli: { label: 'जन्म कुंडली', en: 'Birth Chart', icon: 'kundli', view: kundliView, blurb: 'D1 · D9 · D10 · ग्रह विश्लेषण · योग', group: 'jyotish' },
   panchang: { label: 'पंचांग', en: 'Panchang', icon: 'panchang', view: panchangView, blurb: 'तिथि, नक्षत्र, योग, राहु काल, मुहूर्त', group: 'jyotish' },
   gochar: { label: 'गोचर', en: 'Transits', icon: 'gochar', view: gocharView, blurb: 'साढ़े साती और लाइव ट्रांजिट', group: 'jyotish' },
@@ -115,7 +116,7 @@ function lastData() { return dataCache?.data || null; }
 function navHtml(group) {
   return GROUPS.find((g) => g.key === group) ? Object.entries(ROUTES).filter(([, r]) => r.group === group).map(([key, r]) => `
     <a class="nav-item" href="#/${key}" data-route-link="${key}">
-      <span class="nav-icon">${icon(r.icon)}</span><span class="nav-text"><strong>${esc(r.label)}</strong><small>${esc(r.en)}</small></span>
+      <span class="nav-icon">${icon(r.icon)}</span><span class="nav-text"><strong>${esc(T(r.en, r.label))}</strong><small>${esc(T('', r.en))}</small></span>
     </a>`).join('') : '';
 }
 
@@ -125,9 +126,9 @@ function buildShell() {
   appRoot.innerHTML = `
   <div class="app-shell" id="appShell">
     <aside class="sidebar" aria-label="मुख्य नेविगेशन">
-      <a class="brand" href="#/home" aria-label="Astro home">
+      <a class="brand" href="#/home" aria-label="MyDivineAstro home">
         <span class="brand-mark"><img src="/app/assets/img/astro-avatar.webp" alt="" width="44" height="44"></span>
-        <span class="brand-text"><strong>आस्त्रो<span class="brand-dot">.</span></strong><small>AI ज्योतिष · Astro</small></span>
+        <span class="brand-text"><strong>MyDivineAstro<span class="brand-dot">.</span></strong><small>AI ज्योतिष · MyDivineAstro</small></span>
       </a>
       <nav class="side-nav">
         ${GROUPS.map((g) => `<div class="nav-group"><span class="nav-title">${esc(g.title)}</span>${navHtml(g.key)}</div>`).join('')}
@@ -149,9 +150,10 @@ function buildShell() {
     <div class="main-wrap">
       <header class="topbar">
         <button class="icon-btn mobile-menu-btn" type="button" id="mobileMenuBtn" aria-label="मेन्यू खोलें">${icon('menu')}</button>
-        <a class="mobile-brand" href="#/home"><span class="brand-mark sm"><img src="/app/assets/img/astro-avatar.webp" alt="" width="34" height="34"></span><strong>आस्त्रो<span class="brand-dot">.</span></strong></a>
+        <a class="mobile-brand" href="#/home"><span class="brand-mark sm"><img src="/app/assets/img/astro-avatar.webp" alt="" width="34" height="34"></span><strong>MyDivineAstro<span class="brand-dot">.</span></strong></a>
         <div class="topbar-right">
           <button type="button" class="top-chip" data-action="open-profiles" aria-label="प्रोफ़ाइल बदलें">${icon('user')} <span class="top-chip-name">${esc(p?.name || 'प्रोफ़ाइल')}</span> ${icon('chevDown')}</button>
+          <button type="button" class="icon-btn lang-btn" id="langToggle" aria-label="${T('Switch language', 'भाषा बदलें')}" title="${T('Switch language', 'भाषा बदलें')}">${T('EN', 'हिं')}</button>
           <button type="button" class="icon-btn" id="voiceToggle" aria-label="आवाज़ चालू या बंद करें" title="आवाज़ चालू/बंद">${icon(s.voice ? 'volume' : 'volumeOff')}</button>
           <button type="button" class="icon-btn" data-action="open-settings" aria-label="सेटिंग्स" title="सेटिंग्स">${icon('settings')}</button>
         </div>
@@ -160,8 +162,8 @@ function buildShell() {
     </div>
 
     <nav class="bottom-nav" aria-label="नीचे का नेविगेशन">
-      ${['home', 'chat', 'kundli', 'tarot'].map((key) => `<a class="bn-item" href="#/${key}" data-route-link="${key}">${icon(ROUTES[key].icon)}<span>${esc(key === 'kundli' ? 'कुंडली' : key === 'home' ? 'आज' : key === 'chat' ? 'AI' : 'टैरो')}</span></a>`).join('')}
-      <button type="button" class="bn-item" id="moreBtn" aria-label="और विभाग">${icon('menu')}<span>और</span></button>
+      ${['home', 'chat', 'kundli', 'tarot'].map((key) => `<a class="bn-item" href="#/${key}" data-route-link="${key}">${icon(ROUTES[key].icon)}<span>${esc(T(key === 'kundli' ? 'Kundli' : key === 'home' ? 'Today' : key === 'chat' ? 'AI' : 'Tarot', key === 'kundli' ? 'कुंडली' : key === 'home' ? 'आज' : key === 'chat' ? 'AI' : 'टैरो'))}</span></a>`).join('')}
+      <button type="button" class="bn-item" id="moreBtn" aria-label="${T('More sections', 'और विभाग')}">${icon('menu')}<span>${T('More', 'और')}</span></button>
     </nav>
   </div>`;
 
@@ -170,6 +172,7 @@ function buildShell() {
   $('#voiceToggle', appRoot)?.addEventListener('click', toggleVoice);
   $('#sideVoiceToggle', appRoot)?.addEventListener('click', toggleVoice);
   $('#sideSfxToggle', appRoot)?.addEventListener('click', toggleSfx);
+  $('#langToggle', appRoot)?.addEventListener('click', () => switchLanguage(getLang() === 'en' ? 'hi' : 'en'));
 }
 
 function updateNavActive(route) {
@@ -255,9 +258,9 @@ async function renderRoute(sameRoute = false) {
 
 function morePageHtml() {
   return `<section class="view view-more">
-    <div class="view-head"><div><p class="view-date">सभी विभाग</p><h1 class="view-title">आस्त्रो का पूरा नक्शा <span class="title-dot">।</span></h1><p class="view-sub">ज्योतिष के हर मुख्य द्वार पर एक dedicated अनुभव — हर जगह सटीक गणना और AI मार्गदर्शन।</p></div></div>
+    <div class="view-head"><div><p class="view-date">सभी विभाग</p><h1 class="view-title">MyDivineAstro का पूरा नक्शा <span class="title-dot">।</span></h1><p class="view-sub">ज्योतिष के हर मुख्य द्वार पर एक dedicated अनुभव — हर जगह सटीक गणना और AI मार्गदर्शन।</p></div></div>
     ${GROUPS.map((g) => `<div class="section-block"><div class="section-head"><div><span class="eyebrow dark">${esc(g.title)}</span><h2>${esc(g.title)}</h2></div></div>
-      <div class="more-grid">${Object.entries(ROUTES).filter(([, r]) => r.group === g.key).map(([key, r]) => `<a class="more-tile card" href="#/${key}"><span class="more-icon">${icon(r.icon)}</span><div><strong>${esc(r.label)}</strong><small>${esc(r.en)}</small><p>${esc(r.blurb)}</p></div>${icon('arrow', 'more-arrow')}</a>`).join('')}</div></div>`).join('')}
+      <div class="more-grid">${Object.entries(ROUTES).filter(([, r]) => r.group === g.key).map(([key, r]) => `<a class="more-tile card" href="#/${key}"><span class="more-icon">${icon(r.icon)}</span><div><strong>${esc(T(r.en, r.label))}</strong><small>${esc(T('', r.en))}</small><p>${esc(r.blurb)}</p></div>${icon('arrow', 'more-arrow')}</a>`).join('')}</div></div>`).join('')}
     <div class="tip-strip card"><span class="tip-icon">${icon('sparkles')}</span><p><strong>AI हर जगह:</strong> कुंडली, गोचर, दशा, वर्षफल, लाल किताब, अंक ज्योतिष, टैरो, मिलान, वास्तु और विश्व ज्योतिष — हर विभाग में "AI से पढ़ें" बटन है, और जवाब आवाज़ में भी सुनाया जाता है।</p></div>
   </section>`;
 }
@@ -272,20 +275,20 @@ async function runSectionReading(mode, target, btn) {
   stopSpeaking();
   playSfx('tap');
   const oldHtml = btn ? btn.innerHTML : '';
-  if (btn) { btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> आस्त्रो पढ़ रहा है…`; }
+  if (btn) { btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> MyDivineAstro पढ़ रहा है…`; }
   target.dataset.raw = '';
   target.classList.add('loading');
   target.innerHTML = `<div class="ai-loading"><span class="spinner"></span><span>ग्रहों और संकेतों को जोड़ा जा रहा है…</span></div>`;
   target.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   try {
-    const res = await generateReading({ mode: rc.mode || mode, context: rc.context, focus: rc.focus || '' });
+    const res = await generateReading({ mode: rc.mode || mode, context: rc.context, focus: localize(rc.focus || ''), lang: getLang() });
     const reply = String(res.reply || '').trim();
     if (!reply) throw new Error('खाली जवाब मिला — कृपया फिर कोशिश करें।');
     target.dataset.raw = reply;
-    target.dataset.model = res.model || 'Astro';
+    target.dataset.model = res.model || 'MyDivineAstro';
     target.classList.remove('loading');
     target.innerHTML = `<div class="ai-tools">
-        <span class="ai-by"><img src="/app/assets/img/astro-avatar.webp" alt="" width="22" height="22"> आस्त्रो · ${esc(res.model || 'NVIDIA')}</span>
+        <span class="ai-by"><img src="/app/assets/img/astro-avatar.webp" alt="" width="22" height="22"> MyDivineAstro · ${esc(res.model || 'NVIDIA')}</span>
         <span class="ai-tool-btns"><button type="button" class="mini-btn" data-replay-reading="${esc(mode)}">${icon('volume')} दोबारा सुनें</button><button type="button" class="mini-btn" data-stop-voice>${icon('stop')} रोकें</button></span>
       </div><div class="ai-text" data-ai-text="${esc(mode)}"></div>`;
     const textEl = target.querySelector('.ai-text');
@@ -471,7 +474,7 @@ function openMoreSheet() {
   const s = getSettings();
   const body = `
     <div class="sheet-links">
-      ${GROUPS.map((g) => `<span class="nav-title">${esc(g.title)}</span><div class="sheet-grid">${Object.entries(ROUTES).filter(([, r]) => r.group === g.key).map(([key, r]) => `<a class="sheet-link" href="#/${key}">${icon(r.icon)}<span><strong>${esc(r.label)}</strong><small>${esc(r.en)}</small></span></a>`).join('')}</div>`).join('')}
+      ${GROUPS.map((g) => `<span class="nav-title">${esc(g.title)}</span><div class="sheet-grid">${Object.entries(ROUTES).filter(([, r]) => r.group === g.key).map(([key, r]) => `<a class="sheet-link" href="#/${key}">${icon(r.icon)}<span><strong>${esc(T(r.en, r.label))}</strong><small>${esc(T('', r.en))}</small></span></a>`).join('')}</div>`).join('')}
     </div>
     <div class="sheet-toggles">
       <button type="button" class="sheet-toggle ${s.voice ? 'on' : ''}" id="sheetVoice">${icon(s.voice ? 'volume' : 'volumeOff')} आवाज़ ${s.voice ? 'चालू' : 'बंद'}</button>
@@ -505,10 +508,18 @@ function openSettingsModal() {
   const s = getSettings();
   const body = `
     <div class="settings-block">
+      <h4>${T('Language', 'भाषा')}</h4>
+      <div class="lang-choice" role="group" aria-label="${T('App language', 'ऐप की भाषा')}">
+        <button type="button" class="lang-opt ${getLang() === 'en' ? 'active' : ''}" data-set-lang="en">English</button>
+        <button type="button" class="lang-opt ${getLang() === 'hi' ? 'active' : ''}" data-set-lang="hi">${T('Hindi', 'हिंदी')}</button>
+      </div>
+      <p class="modal-text">${T('The app is in English by default. Choose Hindi to see every label, AI reply and voice prompt in Hindi.', 'ऐप डिफ़ॉल्ट रूप से English में है। हिंदी चुनने पर हर टेक्स्ट, जवाब और आवाज़ हिंदी में आएगी।')}</p>
+    </div>
+    <div class="settings-block">
       <h4>आवाज़ और ध्वनि</h4>
-      <label class="switch-row"><span><strong>AI आवाज़</strong><small>हर जवाब अपने-आप सुनाया जाएगा। आस्त्रो की आवाज़ स्थिर पुरुष स्वर — हिंदी, Hinglish और English में एक जैसी।</small></span><input type="checkbox" id="setVoice" ${s.voice ? 'checked' : ''}><i></i></label>
+      <label class="switch-row"><span><strong>AI आवाज़</strong><small>हर जवाब अपने-आप सुनाया जाएगा। MyDivineAstro की आवाज़ स्थिर पुरुष स्वर — हिंदी, Hinglish और English में एक जैसी।</small></span><input type="checkbox" id="setVoice" ${s.voice ? 'checked' : ''}><i></i></label>
       <label class="switch-row"><span><strong>साउंड इफेक्ट</strong><small>टैरो शफल, कार्ड ड्रॉ, रिवील और बटन टैप पर हल्की ध्वनि।</small></span><input type="checkbox" id="setSfx" ${s.sfx ? 'checked' : ''}><i></i></label>
-      <div class="voice-info"><img src="/app/assets/img/astro-avatar.webp" alt="" width="38" height="38"><div><strong>आस्त्रो · वीर स्वर</strong><small>शांत · गंभीर · भरोसेमंद · hi-IN-Madhur (गहरा, धीमा, स्थिर)</small></div></div>
+      <div class="voice-info"><img src="/app/assets/img/astro-avatar.webp" alt="" width="38" height="38"><div><strong>MyDivineAstro · वीर स्वर</strong><small>शांत · गंभीर · भरोसेमंद · hi-IN-Madhur (गहरा, धीमा, स्थिर)</small></div></div>
     </div>
     <div class="settings-block">
       <h4>आपका डेटा</h4>
@@ -533,9 +544,15 @@ function openSettingsModal() {
         <a class="btn ghost sm" href="/">${icon('home')} लैंडिंग पेज</a>
       </div>
     </div>
-    <p class="modal-foot">आस्त्रो केवल मार्गदर्शन देता है। स्वास्थ्य, कानूनी, वित्तीय या मानसिक संकट में योग्य विशेषज्ञ/हेल्पलाइन की मदद लें।</p>`;
+    <p class="modal-foot">MyDivineAstro केवल मार्गदर्शन देता है। स्वास्थ्य, कानूनी, वित्तीय या मानसिक संकट में योग्य विशेषज्ञ/हेल्पलाइन की मदद लें।</p>`;
 
   openModal({ title: 'सेटिंग्स', body, wide: true, onMount(card, close) {
+    $$('[data-set-lang]', card).forEach((b) => b.addEventListener('click', () => {
+      const next = b.dataset.setLang;
+      if (next === getLang()) return;
+      close();
+      setTimeout(() => switchLanguage(next), 160);
+    }));
     $('#setVoice', card)?.addEventListener('change', (e) => {
       updateSettings({ voice: e.target.checked });
       if (!e.target.checked) stopSpeaking();
@@ -582,24 +599,24 @@ function onboardingHtml() {
   return `<div class="onboarding">
     <div class="onboard-visual">
       <div class="onboard-dots"></div>
-      <div class="onboard-brand"><span class="brand-mark"><img src="/app/assets/img/astro-avatar.webp" alt="" width="46" height="46"></span><div><strong>आस्त्रो<span class="brand-dot">.</span></strong><small>AI ज्योतिष · आपका शांत मार्गदर्शक</small></div></div>
+      <div class="onboard-brand"><span class="brand-mark"><img src="/app/assets/img/astro-avatar.webp" alt="" width="46" height="46"></span><div><strong>MyDivineAstro<span class="brand-dot">.</span></strong><small>AI ज्योतिष · आपका शांत मार्गदर्शक</small></div></div>
       <div class="onboard-copy">
         <span class="eyebrow"><span class="pulse-dot"></span> Swiss Ephemeris · NVIDIA AI · Voice</span>
         <h1>ग्रहों का गणित.<br><span class="marker">आपकी स्पष्ट दिशा.</span></h1>
-        <p>एक ही जगह — जन्म कुंडली, पंचांग, गोचर, दशा, वर्षफल, लाल किताब, अंक ज्योतिष, टैरो, कुंडली मिलान, वास्तु और पश्चिमी ज्योतिष। हर उत्तर आस्त्रो की शांत आवाज़ में।</p>
+        <p>एक ही जगह — जन्म कुंडली, पंचांग, गोचर, दशा, वर्षफल, लाल किताब, अंक ज्योतिष, टैरो, कुंडली मिलान, वास्तु और पश्चिमी ज्योतिष। हर उत्तर MyDivineAstro की शांत आवाज़ में।</p>
         <div class="onboard-features">
           <span>${icon('check')} सटीक गणना, ऑफ़लाइन</span><span>${icon('check')} 78 कार्ड टैरो ड्रॉ</span><span>${icon('check')} हर जवाब आवाज़ में</span><span>${icon('check')} डेटा सिर्फ आपके फ़ोन में</span>
         </div>
       </div>
       <div class="onboard-art">
         <div class="hero-glow"></div>
-        <img src="/app/assets/img/tarot-mage.webp" alt="Astro — the tarot mage" width="816" height="692">
+        <img src="/app/assets/img/tarot-mage.webp" alt="MyDivineAstro — the tarot mage" width="816" height="692">
         <div class="onboard-art-cosmic"><img src="/app/assets/img/cosmic-mage.webp" alt="" width="640" height="360" loading="lazy"></div>
       </div>
     </div>
     <div class="onboard-form-wrap">
       <div class="onboard-card card">
-        <span class="eyebrow dark">पहला कदम</span>
+        <div class="onboard-head"><span class="eyebrow dark">पहला कदम</span><button type="button" class="lang-pill" id="onboardLangBtn" aria-label="${T('Switch language', 'भाषा बदलें')}">${T('Hindi', 'English')}</button></div>
         <h2>अपनी जन्म कुंडली से शुरुआत करें</h2>
         <p class="onboard-sub">सिर्फ तीन चीज़ें चाहिए — नाम, जन्म तिथि-समय और जन्म स्थान। बाकी गणना हम करेंगे।</p>
         ${profileFormHtml(null)}
@@ -619,9 +636,10 @@ function buildOnboarding() {
     existing: null,
     onSaved: () => { history.replaceState(null, '', '#/home'); bootApp(); renderRoute(); }
   });
+  $('#onboardLangBtn', appRoot)?.addEventListener('click', () => switchLanguage(getLang() === 'en' ? 'hi' : 'en'));
   $('#sampleBtn', appRoot)?.addEventListener('click', () => {
     const delhi = { name: 'New Delhi', admin: 'Delhi', country: 'India', lat: 28.6139, lon: 77.209, tz: 'Asia/Kolkata' };
-    addProfile({ name: 'अर्जुन (उदाहरण)', gender: 'male', date: '1990-08-15', time: '10:30', unknownTime: false, place: delhi });
+    addProfile({ name: T('Arjun (Sample)', 'अर्जुन (उदाहरण)'), gender: 'male', date: '1990-08-15', time: '10:30', unknownTime: false, place: delhi });
     clearDataCache();
     history.replaceState(null, '', '#/home');
     bootApp();
@@ -672,9 +690,24 @@ function onGlobalClick(e) {
   }
 }
 
+function switchLanguage(lang) {
+  if (lang === getLang()) return;
+  stopSpeaking();
+  setLang(lang);
+  document.title = T('MyDivineAstro — AI Jyotish', 'MyDivineAstro — AI ज्योतिष');
+  clearDataCache();
+  if (!getActiveProfile()) { buildOnboarding(); return; }
+  bootApp();
+  if (!location.hash) history.replaceState(null, '', '#/home');
+  renderRoute();
+  toast(T('Language changed to English.', 'भाषा हिंदी में बदल गई है।'), 'ok', 1600);
+}
+
 function init() {
   appRoot = document.getElementById('app');
   if (!appRoot) return;
+  initI18n();
+  document.title = T('MyDivineAstro — AI Jyotish', 'MyDivineAstro — AI ज्योतिष');
   document.addEventListener('click', onGlobalClick);
   window.addEventListener('pointerdown', () => unlockAudio(), { passive: true, once: false });
   window.addEventListener('hashchange', () => {

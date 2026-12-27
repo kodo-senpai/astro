@@ -1,22 +1,59 @@
 {
-  "name": "Astro — AI Jyotish",
-  "short_name": "Astro",
-  "description": "Stoic AI Vedic astrologer: Kundli, Gochar, Dasha, Varshphal, Lal Kitab, Numerology, Tarot, Milan, Vastu and voice guidance.",
+  "name": "MyDivineAstro — AI Jyotish",
+  "short_name": "MyDivineAstro",
+  "description": "MyDivineAstro — stoic AI Vedic astrologer: Kundli, Gochar, Dasha, Varshphal, Lal Kitab, Numerology, Tarot, Milan, Vastu and voice guidance.",
   "start_url": "/app/",
   "scope": "/app/",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#FFF6E9",
   "theme_color": "#FFD84D",
-  "lang": "hi-IN",
-  "categories": ["lifestyle", "education", "utilities"],
+  "lang": "en-IN",
+  "categories": [
+    "lifestyle",
+    "education",
+    "utilities"
+  ],
   "icons": [
-    { "src": "/app/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/app/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/app/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/app/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/app/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/app/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "shortcuts": [
-    { "name": "AI Jyotish", "url": "/app/#/chat", "icons": [{ "src": "/app/icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Tarot", "url": "/app/#/tarot", "icons": [{ "src": "/app/icons/icon-192.png", "sizes": "192x192" }] }
+    {
+      "name": "AI Jyotish",
+      "url": "/app/#/chat",
+      "icons": [
+        {
+          "src": "/app/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Tarot",
+      "url": "/app/#/tarot",
+      "icons": [
+        {
+          "src": "/app/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }

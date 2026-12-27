@@ -2,6 +2,8 @@
 import { esc, icon, toast } from '../ui.js';
 import { buildReadingContext } from '../ephemeris.js';
 import { aiBlock } from './dashboard.js';
+import { getLang, T, localize } from '../i18n.js';
+const DIR_SHORT = { North: 'N', 'North-East': 'NE', East: 'E', 'South-East': 'SE', South: 'S', 'South-West': 'SW', West: 'W', 'North-West': 'NW' };
 
 const DIRS = [
   { key: 'n', hi: 'उत्तर', en: 'North', angle: 0, deity: 'कुबेर', element: 'जल', color: 'नीला / सफेद', rooms: 'मुख्य द्वार, बैठक, नकद व कीमती सामान', avoid: 'आग, कचरा, भारी भंडारण', remedy: 'उत्तर दिशा खुली, हल्की और साफ रखें। यहाँ जल पात्र या हरा पौधा रखें।' },
@@ -64,7 +66,7 @@ export async function render(ctx) {
 
   <div class="vastu-grid">
     <section class="card compass-card">
-      <div class="card-head"><div><span class="eyebrow dark">दिशा चुनें</span><h3>${esc(dir.hi)} <small>${esc(dir.en)}</small></h3></div><span class="chip yellow">${esc(dir.element)}</span></div>
+      <div class="card-head"><div><span class="eyebrow dark">दिशा चुनें</span><h3>${esc(T(dir.en, dir.hi))}${getLang() === 'hi' ? ` <small>${esc(dir.en)}</small>` : ''}</h3></div><span class="chip yellow">${esc(localize(dir.element))}</span></div>
       <div class="compass-wrap">
         <svg class="compass" viewBox="0 0 260 260" role="img" aria-label="Vastu compass">
           <circle cx="130" cy="130" r="116" class="compass-bg"/>
@@ -73,7 +75,7 @@ export async function render(ctx) {
           ${DIRS.map((dd) => {
             const a = (dd.angle - 90) * Math.PI / 180;
             const x = 130 + Math.cos(a) * 101, y = 130 + Math.sin(a) * 101;
-            return `<text x="${x.toFixed(1)}" y="${(y + 5).toFixed(1)}" class="compass-dir ${dd.key === dir.key ? 'active' : ''}">${esc(dd.hi.split(' ')[0])}</text>`;
+            return `<text x="${x.toFixed(1)}" y="${(y + 5).toFixed(1)}" class="compass-dir ${dd.key === dir.key ? 'active' : ''}">${esc(T(DIR_SHORT[dd.en] || dd.en, dd.hi.split(' ')[0]))}</text>`;
           }).join('')}
           <g style="transform: rotate(${dir.angle}deg); transform-origin: 130px 130px; transition: transform .4s cubic-bezier(.2,.9,.3,1.2)">
             <path d="M130 48 142 130 130 118 118 130Z" fill="#FF6B5E" stroke="#1B1A17" stroke-width="2.5" stroke-linejoin="round"/>
@@ -84,23 +86,23 @@ export async function render(ctx) {
         <button class="btn ghost sm compass-device-btn" type="button" id="vastuDeviceBtn">${icon('compass')} फोन का कंपास</button>
       </div>
       <div class="dir-buttons">
-        ${DIRS.map((dd) => `<button type="button" class="dir-btn ${dd.key === dir.key ? 'active' : ''}" data-dir="${dd.key}">${esc(dd.hi)}<small>${esc(dd.en)}</small></button>`).join('')}
+        ${DIRS.map((dd) => `<button type="button" class="dir-btn ${dd.key === dir.key ? 'active' : ''}" data-dir="${dd.key}">${esc(T(dd.en, dd.hi))}${getLang() === 'hi' ? `<small>${esc(dd.en)}</small>` : ''}</button>`).join('')}
       </div>
       <p class="small-note">कम्पास बटन केवल सहायक है — फोन की दिशा हमेशा सटीक नहीं होती। भरोसे के लिए घर का नक्शा या असली कम्पास देखें।</p>
     </section>
 
     <section class="stack">
       <div class="card mini-info coral">
-        <span class="eyebrow dark">${esc(dir.en)} · ${esc(dir.hi)}</span>
-        <h3>${esc(dir.deity)} · ${esc(dir.element)} तत्व</h3>
-        <p>${esc(dir.remedy)}</p>
+        <span class="eyebrow dark">${esc(T(dir.en, dir.en + ' · ' + dir.hi))}</span>
+        <h3>${esc(localize(dir.deity))} · ${esc(localize(dir.element))} ${T('element', 'तत्व')}</h3>
+        <p>${esc(localize(dir.remedy))}</p>
       </div>
       <div class="card mini-info teal">
         <span class="eyebrow dark">उपयुक्त कमरे / उपयोग</span>
-        <p>${esc(dir.rooms)}</p>
+        <p>${esc(localize(dir.rooms))}</p>
         <span class="eyebrow dark">इस दिशा में टालें</span>
-        <p>${esc(dir.avoid)}</p>
-        <p class="small-note">रंग संकेत: ${esc(dir.color)}</p>
+        <p>${esc(localize(dir.avoid))}</p>
+        <p class="small-note">रंग संकेत: ${esc(localize(dir.color))}</p>
       </div>
     </section>
   </div>

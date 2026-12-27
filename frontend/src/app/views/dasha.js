@@ -2,6 +2,7 @@
 import { esc, icon } from '../ui.js';
 import { buildReadingContext, formatDate, formatDateTime } from '../ephemeris.js';
 import { aiBlock } from './dashboard.js';
+import { T, localize } from '../i18n.js';
 
 export async function render(ctx) {
   const d = await ctx.ensureData();
@@ -48,7 +49,7 @@ export async function render(ctx) {
       <span class="eyebrow dark">प्रत्यंतर दशा · Pratyantar</span>
       <div class="dasha-lord"><span class="lord-symbol">${cur.pd.lord.symbol}</span><div><h2>${esc(cur.pd.lord.hi)}</h2><small>${esc(cur.pd.lord.en)} · ${cur.pd.years.toFixed(2)} वर्ष</small></div></div>
       <p class="dasha-dates">${esc(formatDate(cur.pd.startMs, tz))} — ${esc(formatDate(cur.pd.endMs, tz))}</p>
-      <p class="small-note">${esc(placementFor(cur.pd.key))} · अगली महादशा: ${da.nextMd ? esc(da.nextMd.lord.hi) + ' (' + esc(formatDate(da.nextMd.startMs, tz)) + ' से)' : '—'}</p>
+      <p class="small-note">${esc(localize(placementFor(cur.pd.key)))}${T(' · Next Mahadasha: ', ' · अगली महादशा: ')}${da.nextMd ? esc(localize(da.nextMd.lord.hi)) + ' (' + esc(T('from ', '')) + esc(formatDate(da.nextMd.startMs, tz)) + esc(T('', ' से')) + ')' : '—'}</p>
     </article>
   </section>
 

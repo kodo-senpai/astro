@@ -2,6 +2,7 @@
 // Secret (never in frontend): NVIDIA_API_KEY — set with `wrangler secret put NVIDIA_API_KEY`.
 // Vars: NVIDIA_MODEL, CF_MODEL, VOICE_NAME, optional ALLOWED_ORIGINS.
 import { edgeTTS, googleTTS } from './tts.js';
+import { handleAccess, handleAdmin, requireLicense, accessErrorMessage, syncExpired } from './access.js';
 
 const NVIDIA_URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
 const POLLI_URL = 'https://text.pollinations.ai/openai';
@@ -80,11 +81,25 @@ function corsHeaders(request, env) {
     origin === 'https://localhost';
   const h = {
     'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type,X-Astro-Client',
+    'Access-Control-Allow-Headers': 'Content-Type,X-Astro-Client,X-Astro-Key,X-Astro-Device',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin'
   };
   if (ok) h['Access-Control-Allow-Origin'] = origin;
+  return h;
+}
+
+// Admin console is a separate Pages app. Only origins listed in the ADMIN_ORIGINS secret are allowed.
+function adminCorsHeaders(request, env) {
+  const origin = request.headers.get('Origin') || '';
+  const extra = (env.ADMIN_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const h = {
+    'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type,Authorization',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin'
+  };
+  if (origin && extra.includes(origin)) h['Access-Control-Allow-Origin'] = origin;
   return h;
 }
 
@@ -394,6 +409,20 @@ async function handleTTS(url, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    // Admin console API (separate origin, bearer-token protected).
+    if (url.pathname === '/api/admin' || url.pathname.startsWith('/api/admin/')) {
+      const acors = adminCorsHeaders(request, env);
+      if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: acors });
+      const origin = request.headers.get('Origin');
+      if (origin && !acors['Access-Control-Allow-Origin']) return json({ ok: false, error: 'origin_not_allowed' }, 403, acors);
+      if (url.pathname === '/api/admin/login' && request.method === 'POST') {
+        const ip = request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for') || 'anon';
+        if (!(await rateLimit(env, 'adminlogin', ip, 20))) return json({ ok: false, error: 'rate_limited' }, 429, acors);
+      }
+      return handleAdmin(request, env, url, acors);
+    }
+
     const cors = corsHeaders(request, env);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
 
@@ -416,6 +445,22 @@ export default {
 
     const ip = request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for') || 'anon';
 
+    // App access-key activation and status check.
+    if (url.pathname === '/api/access/activate' || url.pathname === '/api/access/check') {
+      if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405, cors);
+      if (!(await rateLimit(env, 'access', ip, 60))) return json({ ok: false, error: 'rate_limited' }, 429, cors);
+      return handleAccess(request, env, url.pathname, cors);
+    }
+
+    // Chat and TTS need an active, device-bound, non-expired key.
+    if (url.pathname === '/api/chat' || url.pathname === '/api/tts') {
+      const lic = await requireLicense(request, env);
+      if (!lic.ok) {
+        const status = lic.code === 'access_unavailable' ? 503 : 403;
+        return json({ error: lic.code, message: accessErrorMessage(lic.code) }, status, cors);
+      }
+    }
+
     if (url.pathname === '/api/chat') {
       if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, cors);
       if (!(await rateLimit(env, 'chat', ip, LIMITS.chatPerMin))) {
@@ -437,5 +482,17 @@ export default {
     }
 
     return json({ error: 'not_found' }, 404, cors);
+  },
+
+  // Cron every 5 minutes: mark expired keys and raise admin notifications.
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil((async () => {
+      try {
+        const n = await syncExpired(env, Date.now());
+        if (n) console.log('Expiry sweep checked', n, 'license(s)');
+      } catch (e) {
+        console.log('Expiry sweep failed:', String(e?.message || e).slice(0, 160));
+      }
+    })());
   }
 };

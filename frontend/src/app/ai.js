@@ -1,5 +1,6 @@
 // Worker API client (chat + TTS). NVIDIA key stays on Cloudflare.
 import { getLang, T } from './i18n.js';
+import { licenseHeaders, notifyAccessError } from './access.js';
 
 export function apiBase() {
   return (window.ASTRO_CONFIG?.apiBase || '').replace(/\/+$/, '');
@@ -9,6 +10,7 @@ function headers(extra = {}) {
   return {
     'Content-Type': 'application/json',
     'X-Astro-Client': window.ASTRO_CONFIG?.clientGuard || 'astro-pwa-v1',
+    ...licenseHeaders(),
     ...extra
   };
 }
@@ -26,6 +28,7 @@ async function requestChat(payload, timeoutMs = 78000) {
     const data = await resp.json().catch(() => null);
     if (!resp.ok || !data?.reply) {
       const code = data?.error || 'http_' + resp.status;
+      notifyAccessError(code);
       const messages = {
         rate_limited: T('Please wait a moment — too many questions are coming in right now. Try again in a minute.', 'थोड़ी देर रुकिए — अभी बहुत सारे सवाल आ रहे हैं। एक मिनट बाद फिर पूछें।'),
         brain_timeout: T('The reply took too long. Please try once more.', 'जवाब आने में देरी हुई। कृपया एक बार फिर कोशिश करें।'),
@@ -76,10 +79,19 @@ export async function fetchTTS(text) {
     const url = apiBase() + '/api/tts?text=' + encodeURIComponent(text);
     const resp = await fetch(url, {
       method: 'GET',
-      headers: { 'X-Astro-Client': window.ASTRO_CONFIG?.clientGuard || 'astro-pwa-v1' },
+      headers: { 'X-Astro-Client': window.ASTRO_CONFIG?.clientGuard || 'astro-pwa-v1', ...licenseHeaders() },
       signal: ctrl.signal
     });
-    if (!resp.ok) throw new Error('tts_http_' + resp.status);
+    if (!resp.ok) {
+      let code = 'tts_http_' + resp.status;
+      try {
+        const data = await resp.json();
+        if (data?.error) { code = data.error; notifyAccessError(code); }
+      } catch (_e) { /* ignore */ }
+      const err = new Error(code);
+      err.code = code;
+      throw err;
+    }
     const blob = await resp.blob();
     if (!blob || blob.size < 400) throw new Error('tts_empty');
     return blob;

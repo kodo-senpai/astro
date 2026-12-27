@@ -16,6 +16,9 @@ import { generateReading } from './ai.js';
 import { speakSynced, stopSpeaking, unlockAudio, showTextImmediately } from './voice.js';
 import { playSfx } from './sfx.js';
 import { initI18n, getLang, setLang, T, localize } from './i18n.js';
+import {
+  loadLicense, cachedActive, checkAccess, activateKey, setAccessDeniedHandler
+} from './access.js';
 
 import * as dashboardView from './views/dashboard.js';
 import * as kundliView from './views/kundli.js';
@@ -655,6 +658,205 @@ function bootApp() {
   updateVoiceButtons();
 }
 
+// ---------- access key gate (licence) ----------
+let locked = false;
+let lockCode = '';
+let lookWatchTimer = null;
+let lockPollTimer = null;
+
+function stopLookWatch() {
+  if (lookWatchTimer) { clearInterval(lookWatchTimer); lookWatchTimer = null; }
+}
+function startLookWatch() {
+  stopLookWatch();
+  lookWatchTimer = setInterval(async () => {
+    if (document.hidden || locked) return;
+    if (!cachedActive()) { showLock('access_expired'); return; }
+    const r = await checkAccess();
+    if (r.ok || r.soft) return;
+    showLock(r.code);
+  }, 30000);
+}
+
+function lockCopy(code, stored) {
+  const dateStr = stored?.expiresAt
+    ? new Date(stored.expiresAt).toLocaleString(getLang() === 'hi' ? 'hi-IN' : 'en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    : '';
+  if (code === 'network') return {
+    titleEn: 'Connection needed', titleHi: 'इंटरनेट ज़रूरी है',
+    descEn: 'We could not check your access right now. Go online and try again. Your saved data is safe.',
+    descHi: 'अभी आपका एक्सेस जाँचा नहीं जा सका। ऑनलाइन होकर फिर कोशिश करें। आपका डेटा सुरक्षित है।'
+  };
+  if (code === 'access_expired' || code === 'expired') return {
+    titleEn: 'Your access has ended', titleHi: 'आपका एक्सेस समाप्त हो गया है',
+    descEn: 'Your access period is over. After payment, the admin will renew your key, and the app unlocks by itself. Or enter a new key below. Your saved data is safe.',
+    descHi: 'आपकी अवधि पूरी हो गई है। भुगतान के बाद एडमिन आपकी की नवीनीकृत करेगा और ऐप अपने आप खुल जाएगा। या नीचे नई की डालें। आपका डेटा सुरक्षित है।',
+    metaEn: dateStr ? 'Access ended: ' + dateStr : '',
+    metaHi: dateStr ? 'एक्सेस समाप्त: ' + dateStr : ''
+  };
+  if (code === 'access_revoked') return {
+    titleEn: 'Access stopped', titleHi: 'एक्सेस रोक दिया गया है',
+    descEn: 'This key was stopped by the admin. Contact the admin to restore access. Your saved data is safe.',
+    descHi: 'यह की एडमिन ने रोक दी है। एक्सेस वापस पाने के लिए एडमिन से संपर्क करें। आपका डेटा सुरक्षित है।'
+  };
+  if (code === 'device_mismatch') return {
+    titleEn: 'Key is active on another device', titleHi: 'यह की दूसरे डिवाइस पर चालू है',
+    descEn: 'This key is already active on a different device. Ask the admin to reset the device, then activate it here again.',
+    descHi: 'यह की किसी दूसरे डिवाइस पर चालू है। एडमिन से डिवाइस रीसेट करवाएँ, फिर यहाँ दोबारा एक्टिवेट करें।'
+  };
+  if (code === 'not_activated' || code === 'invalid_key') return {
+    titleEn: 'Activate your key', titleHi: 'अपनी की एक्टिवेट करें',
+    descEn: 'This key is not active yet. Enter your access key below to activate it.',
+    descHi: 'यह की अभी चालू नहीं है। नीचे अपनी एक्सेस की डालकर इसे एक्टिवेट करें।'
+  };
+  return {
+    titleEn: 'Access key needed', titleHi: 'एक्सेस की ज़रूरी है',
+    descEn: 'Enter the access key you received after payment to open MyDivineAstro. The timer starts on first login.',
+    descHi: 'MyDivineAstro खोलने के लिए भुगतान के बाद मिली एक्सेस की डालें। समय पहली बार लॉगिन करने पर शुरू होता है।'
+  };
+}
+
+function lockErrorText(code) {
+  if (code === 'invalid_key') return T('This key is not valid. Check the key and try again.', 'यह की सही नहीं है। की जाँचकर फिर कोशिश करें।');
+  if (code === 'access_expired' || code === 'expired') return T('This key expired. Contact the admin to renew it.', 'यह की समाप्त हो गई है। नवीनीकरण के लिए एडमिन से संपर्क करें।');
+  if (code === 'access_revoked') return T('This key has been stopped. Contact the admin.', 'यह की रोक दी गई है। एडमिन से संपर्क करें।');
+  if (code === 'device_mismatch') return T('This key is already used on another device. Ask the admin to reset the device.', 'यह की दूसरे डिवाइस पर इस्तेमाल हो चुकी है। एडमिन से डिवाइस रीसेट करवाएँ।');
+  if (code === 'rate_limited') return T('Too many tries. Wait a minute and try again.', 'बहुत बार कोशिश हुई। एक मिनट रुककर फिर कोशिश करें।');
+  if (code === 'network') return T('No internet connection. Check your connection and try again.', 'इंटरनेट कनेक्शन नहीं है। कनेक्शन जाँचकर फिर कोशिश करें।');
+  if (code === 'access_unavailable' || code === 'unavailable' || /^http_/.test(String(code))) return T('Access service is not available right now. Try again shortly.', 'एक्सेस सेवा अभी उपलब्ध नहीं है। थोड़ी देर बाद कोशिश करें।');
+  return T('Could not activate this key. Check it and try again.', 'यह की चालू नहीं हो सकी। जाँचकर फिर कोशिश करें।');
+}
+
+function renderLock(code) {
+  const a = appRoot || (appRoot = document.getElementById('app'));
+  const stored = loadLicense();
+  const copy = lockCopy(code, stored);
+  document.title = T('MyDivineAstro — Access', 'MyDivineAstro — एक्सेस');
+  a.dataset.route = 'lock';
+  a.classList.add('is-locked');
+  a.innerHTML = `<div class="lock-screen">
+    <div class="lock-card">
+      <div class="lock-head">
+        <div class="lock-brand"><span class="lock-mark"><img src="/app/assets/img/astro-avatar.webp" alt="" width="42" height="42"></span><div><strong>MyDivineAstro<span class="brand-dot">.</span></strong><small>${T('AI Jyotish', 'AI ज्योतिष')}</small></div></div>
+        <button type="button" class="lang-pill" id="lockLangBtn" aria-label="${T('Switch language', 'भाषा बदलें')}">${T('Hindi', 'English')}</button>
+      </div>
+      <div class="lock-icon">${icon('lock')}</div>
+      <h1>${T(copy.titleEn, copy.titleHi)}</h1>
+      <p class="lock-desc">${T(copy.descEn, copy.descHi)}</p>
+      ${(copy.metaEn || copy.metaHi) ? `<p class="lock-meta">${T(copy.metaEn, copy.metaHi)}</p>` : ''}
+      <form id="lockForm" class="lock-form" autocomplete="off" novalidate>
+        <label for="lockKey">${T('Access key', 'एक्सेस की')}</label>
+        <input id="lockKey" type="text" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="24" placeholder="MDA-XXXX-XXXX-XXXX" aria-label="${T('Access key', 'एक्सेस की')}">
+        <p class="lock-err" id="lockErr" role="alert" hidden></p>
+        <button class="btn primary full" id="lockBtn" type="submit">${icon('sparkles')} <span>${T('Activate access', 'एक्सेस चालू करें')}</span></button>
+      </form>
+      <p class="lock-safe">${icon('lock')} <span>${T('Your profiles, chats and readings stay saved on this device. They come back right after activation.', 'आपकी प्रोफ़ाइल, चैट और रीडिंग इसी डिवाइस में सुरक्षित रहती हैं। एक्टिवेशन के बाद वापस आ जाती हैं।')}</span></p>
+      ${stored?.key ? `<p class="lock-poll" id="lockPoll">${(code === 'access_expired' || code === 'expired') ? T('Checking for renewal automatically…', 'नवीनीकरण अपने आप जाँचा जा रहा है…') : ''}</p>` : ''}
+    </div>
+  </div>`;
+
+  $('#lockLangBtn', a)?.addEventListener('click', () => {
+    const next = getLang() === 'en' ? 'hi' : 'en';
+    setLang(next);
+    clearDataCache();
+    renderLock(lockCode);
+  });
+  const form = $('#lockForm', a);
+  const input = $('#lockKey', a);
+  const errEl = $('#lockErr', a);
+  const btn = $('#lockBtn', a);
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errEl.hidden = true;
+    const raw = String(input.value || '').trim();
+    if (!raw) { errEl.textContent = T('Enter your access key first.', 'पहले अपनी एक्सेस की डालें।'); errEl.hidden = false; input.focus(); return; }
+    btn.disabled = true;
+    const old = btn.innerHTML;
+    btn.innerHTML = `<span class="spinner"></span> <span>${T('Activating…', 'चालू हो रहा है…')}</span>`;
+    try {
+      await activateKey(raw);
+      locked = false;
+      lockCode = '';
+      if (lockPollTimer) { clearInterval(lockPollTimer); lockPollTimer = null; }
+      a.classList.remove('is-locked');
+      toast(T('Access activated. Welcome to MyDivineAstro!', 'एक्सेस चालू हो गया। MyDivineAstro में स्वागत है!'), 'ok', 2400);
+      startApp();
+    } catch (err) {
+      errEl.textContent = lockErrorText(err.code || 'invalid_key');
+      errEl.hidden = false;
+      btn.disabled = false;
+      btn.innerHTML = old;
+      input.select();
+    }
+  });
+  if (!stored?.key) setTimeout(() => { try { input?.focus(); } catch (_e) { /* ignore */ } }, 40);
+}
+
+function startLockPolling() {
+  if (lockPollTimer) clearInterval(lockPollTimer);
+  if (!loadLicense()?.key) return;
+  lockPollTimer = setInterval(async () => {
+    if (document.hidden || !locked) return;
+    const r = await checkAccess();
+    if (r.ok) {
+      locked = false;
+      lockCode = '';
+      if (lockPollTimer) { clearInterval(lockPollTimer); lockPollTimer = null; }
+      const a = appRoot || (appRoot = document.getElementById('app'));
+      a.classList.remove('is-locked');
+      toast(T('Access renewed. Welcome back!', 'एक्सेस नवीनीकृत हो गया। फिर से स्वागत है!'), 'ok', 2400);
+      startApp();
+    } else if (!r.soft && r.code && r.code !== lockCode) {
+      lockCode = r.code;
+      renderLock(lockCode);
+    }
+  }, 20000);
+}
+
+function showLock(code) {
+  code = code || 'access_required';
+  if (locked && lockCode === code) return;
+  locked = true;
+  lockCode = code;
+  stopLookWatch();
+  stopSpeaking();
+  renderLock(code);
+  startLockPolling();
+}
+
+function startApp() {
+  locked = false;
+  lockCode = '';
+  if (lockPollTimer) { clearInterval(lockPollTimer); lockPollTimer = null; }
+  appRoot = document.getElementById('app');
+  appRoot.classList.remove('is-locked');
+  document.title = T('MyDivineAstro — AI Jyotish', 'MyDivineAstro — AI ज्योतिष');
+  if (!getState().onboarded || !getActiveProfile()) {
+    buildOnboarding();
+  } else {
+    bootApp();
+    if (!location.hash) history.replaceState(null, '', '#/home');
+    renderRoute();
+  }
+  startLookWatch();
+}
+
+async function startGate() {
+  const stored = loadLicense();
+  if (!stored?.key) { showLock('access_required'); return; }
+  if (cachedActive(stored)) {
+    startApp();
+    const r = await checkAccess();
+    if (!r.ok && !r.soft) showLock(r.code);
+    return;
+  }
+  const r = await checkAccess();
+  if (r.ok) { startApp(); return; }
+  showLock(r.soft ? 'network' : (r.code || 'access_expired'));
+}
+
+setAccessDeniedHandler((code) => { showLock(code); });
+
 // ---------- global events ----------
 function onGlobalClick(e) {
   const act = e.target.closest('[data-action]');
@@ -696,6 +898,7 @@ function switchLanguage(lang) {
   setLang(lang);
   document.title = T('MyDivineAstro — AI Jyotish', 'MyDivineAstro — AI ज्योतिष');
   clearDataCache();
+  if (locked) { renderLock(lockCode); return; }
   if (!getActiveProfile()) { buildOnboarding(); return; }
   bootApp();
   if (!location.hash) history.replaceState(null, '', '#/home');
@@ -711,6 +914,7 @@ function init() {
   document.addEventListener('click', onGlobalClick);
   window.addEventListener('pointerdown', () => unlockAudio(), { passive: true, once: false });
   window.addEventListener('hashchange', () => {
+    if (locked) return;
     if (!getActiveProfile()) { buildOnboarding(); return; }
     if (!$('#viewRoot', appRoot)) { bootApp(); }
     renderRoute();
@@ -718,19 +922,14 @@ function init() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) stopSpeaking(); });
   window.addEventListener('pagehide', stopSpeaking);
 
-  if (!getState().onboarded || !getActiveProfile()) {
-    buildOnboarding();
-  } else {
-    bootApp();
-    if (!location.hash) history.replaceState(null, '', '#/home');
-    renderRoute();
-  }
-
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('/app/sw.js').catch((err) => console.warn('SW registration failed', err));
     });
   }
+
+  // Access key gate: the app opens only with a valid, device-bound key.
+  startGate();
 }
 
 init();

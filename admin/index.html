@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="theme-color" content="#0f1218">
+  <title>MyDivineAstro Admin</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <!-- Login -->
+  <section id="loginView" class="login-wrap">
+    <div class="login-card">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <div><strong>MyDivineAstro<span class="dot">.</span></strong><small>Admin Console</small></div>
+      </div>
+      <h1>Sign in</h1>
+      <p class="sub">Private access only. Credentials are never stored in this page.</p>
+      <form id="loginForm" autocomplete="off" novalidate>
+        <label class="field"><span>Admin username</span><input id="loginUser" name="username" type="text" autocomplete="username" spellcheck="false" maxlength="64" required></label>
+        <label class="field"><span>Password</span>
+          <span class="pw-wrap"><input id="loginPass" name="password" type="password" autocomplete="current-password" maxlength="200" required><button type="button" class="pw-toggle" id="pwToggle" aria-label="Show password">Show</button></span>
+        </label>
+        <p class="form-error" id="loginError" role="alert" hidden></p>
+        <button class="btn primary full" id="loginBtn" type="submit">Sign in securely</button>
+      </form>
+      <p class="login-foot">Protected by password hashing, login rate limits and short-lived sessions. The session ends automatically after 12 hours or on sign out.</p>
+    </div>
+  </section>
+
+  <!-- Dashboard -->
+  <section id="appView" class="app" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <div><strong>MyDivineAstro<span class="dot">.</span></strong><small>Admin Console</small></div>
+      </div>
+      <div class="top-actions">
+        <span class="sync-note" id="syncNote">Syncing…</span>
+        <button class="icon-btn" id="refreshBtn" type="button" title="Refresh now" aria-label="Refresh now">⟳</button>
+        <button class="icon-btn bell" id="bellBtn" type="button" title="Notifications" aria-label="Notifications">🔔<span class="badge" id="bellBadge" hidden>0</span></button>
+        <button class="btn ghost sm" id="logoutBtn" type="button">Sign out</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <div class="page-head">
+        <div><h1>Access control</h1><p>Create guest keys, track expiry and renew access. Customers stay locked when time ends until you renew them.</p></div>
+        <span class="session-note" id="sessionNote"></span>
+      </div>
+
+      <section class="stats" id="statsGrid" aria-label="Summary"></section>
+
+      <div class="grid-2">
+        <section class="card">
+          <div class="card-head"><div><h2>Create access key</h2><p>Give this key to a guest after payment. The timer starts on their first login.</p></div></div>
+          <form id="createForm" class="form-grid" autocomplete="off" novalidate>
+            <div class="row-2">
+              <label class="field"><span>Guest name *</span><input id="cfName" type="text" maxlength="80" placeholder="e.g. Rahul Sharma" required></label>
+              <label class="field"><span>Phone / WhatsApp</span><input id="cfPhone" type="text" maxlength="30" placeholder="Optional"></label>
+            </div>
+            <div class="row-2">
+              <label class="field"><span>Duration (days) *</span><input id="cfDays" type="number" min="1" max="3650" step="1" value="30" required></label>
+              <label class="field"><span>Amount received (₹)</span><input id="cfAmount" type="number" min="0" max="100000000" step="1" placeholder="0"></label>
+            </div>
+            <div class="chips" id="dayChips" aria-label="Quick duration">
+              <button type="button" class="chip" data-days="7">7 days</button>
+              <button type="button" class="chip" data-days="30">30 days</button>
+              <button type="button" class="chip" data-days="90">90 days</button>
+              <button type="button" class="chip" data-days="180">6 months</button>
+              <button type="button" class="chip" data-days="365">1 year</button>
+            </div>
+            <label class="field"><span>Plan / service</span><input id="cfPlan" type="text" maxlength="60" placeholder="e.g. Full app access"></label>
+            <label class="field"><span>Notes (payment reference, remarks)</span><textarea id="cfNotes" rows="2" maxlength="500" placeholder="Optional"></textarea></label>
+            <p class="form-error" id="createError" role="alert" hidden></p>
+            <button class="btn primary" id="createBtn" type="submit">Generate access key</button>
+          </form>
+          <div class="key-result" id="keyResult" hidden>
+            <span class="eyebrow">Key created</span>
+            <div class="key-line"><code id="newKeyText"></code><button class="btn ghost sm" id="copyNewKey" type="button">Copy</button></div>
+            <p id="newKeyMeta" class="key-meta"></p>
+            <div class="key-actions"><button class="btn ghost sm" id="newKeyDone" type="button">Create another</button><span class="muted">Only the admin can see keys. Give it privately to the paying guest.</span></div>
+          </div>
+        </section>
+
+        <section class="card alerts-card">
+          <div class="card-head">
+            <div><h2>Notifications</h2><p>New activations and expired keys appear here automatically.</p></div>
+            <button class="btn ghost sm" id="markAllRead" type="button">Mark all read</button>
+          </div>
+          <div id="notifList" class="notif-list"><p class="muted">No notifications yet.</p></div>
+        </section>
+      </div>
+
+      <section class="card lic-card">
+        <div class="card-head lic-head">
+          <div><h2>Guest keys</h2><p id="licCount">0 keys</p></div>
+          <div class="lic-tools">
+            <input id="searchInput" class="search" type="search" placeholder="Search name, phone, key, plan…" aria-label="Search keys">
+            <div class="tabs" id="filterTabs" role="tablist" aria-label="Filter by status">
+              <button type="button" class="tab active" data-filter="all">All</button>
+              <button type="button" class="tab" data-filter="active">Active</button>
+              <button type="button" class="tab" data-filter="expiring">Expiring</button>
+              <button type="button" class="tab" data-filter="expired">Expired</button>
+              <button type="button" class="tab" data-filter="unused">Unused</button>
+              <button type="button" class="tab" data-filter="revoked">Revoked</button>
+            </div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="lic-table">
+            <thead><tr><th>Guest</th><th>Access key</th><th>Status</th><th>Validity</th><th>Device</th><th>Paid</th><th class="right">Actions</th></tr></thead>
+            <tbody id="licBody"></tbody>
+          </table>
+          <p class="empty" id="licEmpty" hidden>No keys match this view. Create a key above.</p>
+        </div>
+      </section>
+
+      <p class="foot-note">MyDivineAstro Admin · All times are India Standard Time (IST) · Keys are bound to one device and lock automatically when time ends.</p>
+    </main>
+  </section>
+
+  <div id="modalRoot" class="modal-root" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head"><h2 id="modalTitle"></h2><button class="icon-btn" type="button" data-close-modal aria-label="Close">✕</button></div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

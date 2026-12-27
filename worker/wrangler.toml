@@ -17,3 +17,13 @@ binding = "AI"
 [[kv_namespaces]]
 binding = "RATE"
 id = "3dc734df07a347c28e44c971b41a9a3e"
+
+# License keys, admin sessions, renewals and expiry notifications.
+[[d1_databases]]
+binding = "DB"
+database_name = "astro-access"
+database_id = "f415ddb5-667b-40b9-ba03-8114eeeb0602"
+
+[triggers]
+# Checks for expired keys every 5 minutes and raises admin notifications.
+crons = ["*/5 * * * *"]

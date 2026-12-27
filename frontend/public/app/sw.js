@@ -1,5 +1,5 @@
 /* MyDivineAstro service worker: offline app shell + runtime cache for hashed bundles. API calls are never cached. */
-const VERSION = 'astro-shell-v1.0.3';
+const VERSION = 'astro-shell-v1.0.4';
 const SHELL = [
   '/app/', '/app/index.html', '/app/config.js', '/app/manifest.webmanifest',
   '/app/icons/icon-192.png', '/app/icons/icon-512.png', '/app/icons/apple-touch-icon.png',

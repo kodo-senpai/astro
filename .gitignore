@@ -1,0 +1,14 @@
+node_modules/
+frontend/dist/
+.cloud-attachments/
+.freebuff/
+worker/.dev.vars
+worker/.wrangler/
+.wrangler/
+*.log
+.DS_Store
+Thumbs.db
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties

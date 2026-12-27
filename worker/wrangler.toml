@@ -1,0 +1,19 @@
+name = "astro-api"
+main = "src/index.js"
+compatibility_date = "2025-12-01"
+workers_dev = true
+
+[vars]
+# Primary model on NVIDIA NIM (OpenAI-compatible endpoint).
+NVIDIA_MODEL = "qwen/qwen4-35b-a3b"
+# Backup model on Cloudflare Workers AI when NVIDIA is unavailable.
+CF_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+# Fixed voice for Astro: mature, calm male Hindi/Hinglish/English voice.
+VOICE_NAME = "hi-IN-MadhurNeural"
+
+[ai]
+binding = "AI"
+
+[[kv_namespaces]]
+binding = "RATE"
+id = "3dc734df07a347c28e44c971b41a9a3e"

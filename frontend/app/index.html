@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>आस्त्रो — AI ज्योतिष | Astro</title>
+  <meta name="description" content="आस्त्रो — आपका शांत AI ज्योतिष मार्गदर्शक। जन्म कुंडली, पंचांग, गोचर, दशा, वर्षफल, लाल किताब, अंक ज्योतिष, टैरो, कुंडली मिलान, वास्तु और विश्व ज्योतिष — हर उत्तर आवाज़ के साथ।">
+  <meta name="theme-color" content="#FFD84D">
+  <meta name="color-scheme" content="light">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Astro">
+  <link rel="manifest" href="/app/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="/app/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/app/icons/apple-touch-icon.png">
+  <link rel="preload" href="/app/assets/img/astro-avatar.webp" as="image" type="image/webp">
+  <link rel="preload" href="/app/assets/img/tarot-mage.webp" as="image" type="image/webp">
+  <style>
+    html,body{margin:0;background:#FDF3E7;color:#1B1A17;font-family:'Hind','Segoe UI',system-ui,sans-serif;}
+    .boot-splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#FDF3E7;text-align:center;padding:24px;}
+    .boot-splash img{width:88px;height:88px;border-radius:50%;border:3px solid #1B1A17;box-shadow:4px 4px 0 #1B1A17;background:#FFD84D;object-fit:cover;}
+    .boot-splash strong{font-size:1.5rem;letter-spacing:-.02em;}
+    .boot-splash span{font-size:.85rem;color:#766C5C;}
+    .boot-spin{width:24px;height:24px;border:3px solid rgba(27,26,23,.2);border-top-color:#FF6B5E;border-radius:50%;animation:bootspin .8s linear infinite;}
+    @keyframes bootspin{to{transform:rotate(360deg);}}
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="boot-splash" role="status" aria-live="polite">
+      <img src="/app/assets/img/astro-avatar.webp" alt="" width="88" height="88">
+      <strong>आस्त्रो<span style="color:#FF6B5E">.</span></strong>
+      <div class="boot-spin" aria-hidden="true"></div>
+      <span>आपकी कुंडली और आकाश तैयार हो रहे हैं…</span>
+    </div>
+  </div>
+  <noscript><p style="padding:24px;text-align:center">आस्त्रो चलाने के लिए JavaScript चालू करें।</p></noscript>
+  <script src="/app/config.js"></script>
+  <script type="module" src="/src/app/main.js"></script>
+</body>
+</html>

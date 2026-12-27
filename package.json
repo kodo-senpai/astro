@@ -1,0 +1,22 @@
+{
+  "name": "astro-ai-jyotish",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Astro — stoic AI Vedic astrologer with Kundli, Gochar, Dasha, Varshphal, Lal Kitab, Numerology, Tarot, Milan, Vastu and voice.",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 8788",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 8788",
+    "deploy:worker": "cd worker && wrangler deploy",
+    "deploy:pages": "wrangler pages deploy frontend/dist --project-name astro-dtx --branch main --commit-dirty=true",
+    "deploy": "bash scripts/deploy.sh"
+  },
+  "dependencies": {
+    "swisseph-wasm": "1.1.0"
+  },
+  "devDependencies": {
+    "vite": "^7.2.4",
+    "wrangler": "^4.55.0"
+  }
+}

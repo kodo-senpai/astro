@@ -1,0 +1,68 @@
+name: Build Astro APK
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Prepare debug signing key
+        run: |
+          mkdir -p ~/.android
+          keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Astro Debug, OU=Astro, O=Astro, L=New Delhi, ST=Delhi, C=IN"
+
+      - name: Build release APK
+        working-directory: android
+        run: gradle :app:assembleRelease --no-daemon --stacktrace
+
+      - name: Collect APK
+        run: |
+          ls -lh android/app/build/outputs/apk/release/
+          cp android/app/build/outputs/apk/release/app-release.apk astro.apk
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: astro-apk
+          path: astro.apk
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-build-${{ github.run_number }}
+          name: Astro Android APK — build ${{ github.run_number }}
+          body: |
+            Astro — AI Jyotish Android APK (sideload build).
+
+            - Loads the live PWA at https://astro-dtx.pages.dev/app/ in a WebView
+            - Native Hindi/Hinglish/English voice input bridge with mic permission
+            - Signed with the standard debug key so it installs directly on Android 7+
+            - Download: `astro.apk` below
+
+            This is a sideload APK, not a Play Store release.
+          files: astro.apk
+          make_latest: true

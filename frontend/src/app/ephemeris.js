@@ -878,6 +878,10 @@ export function buildReadingContext(chart, extra = {}) {
   if (extra.milan) parts.push(extra.milan.summary || '');
   if (extra.vastu) parts.push(extra.vastu);
   if (extra.world) parts.push(extra.world);
+  for (const key of ['life', 'nature', 'love', 'career', 'health', 'mangal', 'sadesati', 'kaalsarp', 'yearly', 'ascendant', 'nakshatra', 'gemstones']) {
+    const item = extra[key];
+    if (item) parts.push(typeof item === 'string' ? item : (item.summary || ''));
+  }
   if (extra.focus) parts.push('SECTION FOCUS: ' + extra.focus);
   return parts.filter(Boolean).join('\n\n').slice(0, 29500);
 }

@@ -1,0 +1,142 @@
+/* ============ Reports hub: life, love, career, nature, yearly, sade sati, gemstones ============ */
+.report-hero{display:grid;grid-template-columns:minmax(0,1.25fr) auto;gap:18px;align-items:center;padding:18px 18px 16px;margin-bottom:14px;overflow:hidden;position:relative;}
+.report-hero.coral{background:linear-gradient(135deg,#FFE4DF 0%,#FFFDF8 72%);}
+.report-hero.pink{background:linear-gradient(135deg,#FFE2EC 0%,#FFFDF8 72%);}
+.report-hero.yellow{background:linear-gradient(135deg,#FFF0BE 0%,#FFFDF8 72%);}
+.report-hero.teal{background:linear-gradient(135deg,#D5F7F1 0%,#FFFDF8 72%);}
+.report-hero.lav{background:linear-gradient(135deg,#EBE3FF 0%,#FFFDF8 72%);}
+.report-hero-copy h2{font-size:clamp(1.3rem,2.5vw,1.9rem);margin:4px 0 7px;line-height:1.22;}
+.report-hero-copy p{font-size:.89rem;line-height:1.6;color:#3d362c;margin:0 0 8px;max-width:74ch;}
+.r-score{--p:50;width:142px;height:142px;flex:none;border-radius:50%;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);display:grid;place-items:center;background:conic-gradient(var(--rc,var(--coral)) calc(var(--p) * 1%), #FFFDF8 0);position:relative;}
+.r-score.coral{--rc:var(--coral);} .r-score.pink{--rc:#F58BB5;} .r-score.yellow{--rc:var(--yellow);} .r-score.teal{--rc:var(--teal);} .r-score.lav{--rc:var(--lav);}
+.r-score-in{width:100px;height:100px;border-radius:50%;border:2.5px solid var(--ink);background:var(--white);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;}
+.r-score-in strong{font-family:var(--font-display);font-size:2.1rem;line-height:1;}
+.r-score-in small{font-size:.72rem;font-weight:700;color:var(--muted);margin-top:2px;}
+.r-score>span{position:absolute;bottom:-24px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:.68rem;font-weight:700;color:#5c5140;background:var(--white);border:1.5px solid var(--ink);border-radius:999px;padding:1px 9px;line-height:1.5;}
+.report-hero .r-score{margin-bottom:12px;}
+
+.report-pillar{padding:15px 15px 13px;box-shadow:4px 4px 0 var(--ink);display:flex;flex-direction:column;gap:6px;min-height:0;}
+.report-pillar.coral{background:#FFE2DD;} .report-pillar.teal{background:#D9F7F1;} .report-pillar.yellow{background:var(--yellow-soft);} .report-pillar.pink{background:#FFE2EC;} .report-pillar.lav{background:#EEE7FF;}
+.report-pillar .eyebrow{display:inline-flex;align-items:center;gap:5px;}
+.report-pillar h3{margin:0;font-size:1.12rem;line-height:1.28;}
+.report-pillar p{margin:0;font-size:.85rem;line-height:1.55;color:#433b30;}
+.report-pillar .btn{align-self:flex-start;margin-top:2px;}
+.report-kv{display:flex;flex-direction:column;gap:0;margin:8px 0 4px;}
+.report-kv>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;border-bottom:1.5px dashed rgba(27,26,23,.16);}
+.report-kv>div:last-child{border-bottom:none;}
+.report-kv span{font-size:.78rem;font-weight:600;color:var(--muted);flex:none;}
+.report-kv strong{font-size:.86rem;font-weight:700;text-align:right;line-height:1.4;}
+.report-list{list-style:none;padding:0;margin:6px 0 4px;display:flex;flex-direction:column;gap:8px;}
+.report-list li{display:flex;gap:8px;align-items:flex-start;font-size:.87rem;line-height:1.58;color:#39332a;}
+.dot{width:10px;height:10px;flex:none;border-radius:50%;border:2px solid var(--ink);margin-top:5px;background:var(--muted);}
+.dot.mint{background:var(--mint);} .dot.yellow{background:var(--yellow);} .dot.coral{background:var(--coral);} .dot.teal{background:var(--teal);} .dot.lav{background:var(--lav);} .dot.pink{background:var(--pink);}
+.bar-list{display:flex;flex-direction:column;gap:9px;margin:8px 0;}
+.bar-row{display:grid;grid-template-columns:minmax(90px,132px) minmax(0,1fr) auto;align-items:center;gap:10px;font-size:.82rem;}
+.bar-row>span{font-weight:700;line-height:1.3;}
+.bar-row .meter{margin:0;height:15px;}
+.bar-row strong{font-family:var(--font-display);font-size:.8rem;white-space:nowrap;}
+.bar-row .meter>span{background:linear-gradient(90deg,var(--teal),var(--sky));}
+.disclaimer-card{background:#FFF3EE;border-color:var(--ink);}
+.disclaimer-card .eyebrow{display:inline-flex;align-items:center;gap:5px;color:#B3342A;}
+.disclaimer-card p{font-size:.85rem;line-height:1.62;color:#4a382f;margin:4px 0 0;}
+.mini-mars{width:132px;height:132px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;border:3px solid var(--ink);border-radius:26px;background:var(--white);box-shadow:4px 4px 0 var(--ink);padding:8px;}
+.mini-mars>span{font-size:2rem;line-height:1;color:#D9503F;}
+.mini-mars strong{font-family:var(--font-display);font-size:.86rem;line-height:1.15;}
+.mini-mars small{font-size:.66rem;color:var(--muted);font-weight:600;line-height:1.25;}
+
+/* Mangal / sadesati timeline */
+.sade-timeline{display:flex;flex-direction:column;gap:10px;margin:8px 0 6px;}
+.sade-period{border:2.2px solid var(--ink);border-radius:15px;background:var(--white);padding:11px 12px;opacity:.86;}
+.sade-period.active{background:#F4EFFF;box-shadow:3px 3px 0 var(--ink);opacity:1;}
+.sade-period.past{background:#F8F2E9;}
+.sade-period header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:8px;}
+.sade-period h4{margin:2px 0 0;font-size:.94rem;line-height:1.35;}
+.sade-phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+.sade-phase{border:1.8px solid rgba(27,26,23,.25);border-radius:11px;background:#FFFDF8;padding:7px 9px;display:flex;flex-direction:column;gap:2px;min-width:0;line-height:1.35;}
+.sade-phase.on{border-color:var(--ink);background:#FFE8E2;box-shadow:2px 2px 0 var(--ink);}
+.sade-phase strong{font-size:.8rem;display:flex;align-items:center;gap:5px;}
+.sade-phase .dot{margin-top:0;width:9px;height:9px;border-width:1.5px;}
+.sade-phase small{font-size:.7rem;color:#4e473b;font-weight:600;}
+.sade-phase em{font-size:.65rem;color:var(--muted);font-style:normal;}
+
+/* Yearly forecast */
+.year-switch{display:inline-flex;gap:6px;flex-wrap:wrap;margin-top:4px;}
+.year-btn{border:2.2px solid var(--ink);border-radius:11px;background:var(--white);padding:5px 13px;font-family:var(--font-display);font-weight:700;font-size:.86rem;box-shadow:2px 2px 0 var(--ink);}
+.year-btn:hover{background:var(--yellow-soft);}
+.year-btn.active{background:var(--yellow);transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink);}
+.phase-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px;}
+.phase-mini{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;font:inherit;color:inherit;padding:11px 12px;box-shadow:3px 3px 0 var(--ink);cursor:pointer;transition:transform .13s var(--ease);}
+.phase-mini:hover{transform:translate(-2px,-2px);background:#FFF9EB;}
+.phase-mini strong{font-family:var(--font-display);font-size:.92rem;line-height:1.25;}
+.phase-card{padding:16px;margin-bottom:14px;scroll-margin-top:calc(var(--topbar-h) + 12px);}
+.phase-summary{font-size:.88rem;line-height:1.6;color:#3d362c;margin:2px 0 8px;}
+.phase-guidance{font-size:.84rem;line-height:1.55;margin:8px 0 10px;color:#433b30;}
+.month-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-top:8px;}
+.month-card{border:2.2px solid var(--ink);border-radius:15px;background:var(--white);padding:11px 11px 10px;display:flex;flex-direction:column;gap:6px;min-width:0;}
+.month-card.current{background:#FFF6D8;box-shadow:3px 3px 0 var(--ink);}
+.month-card header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+.month-kicker{font-size:.64rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);}
+.month-card h4{margin:1px 0 0;font-size:1.04rem;line-height:1.2;}
+.score-badge{flex:none;display:inline-flex;align-items:baseline;gap:1px;border:2px solid var(--ink);border-radius:10px;padding:3px 7px;font-family:var(--font-display);font-weight:700;font-size:1.04rem;line-height:1.15;background:var(--white);box-shadow:1.5px 1.5px 0 var(--ink);}
+.score-badge small{font-size:.64rem;font-weight:600;opacity:.6;}
+.score-badge.mint{background:#DDF8EC;} .score-badge.yellow{background:#FFF0BE;} .score-badge.pink{background:#FFDDE6;} .score-badge.plain{background:#F4EEE5;}
+.month-card .meter{margin:0;height:9px;}
+.month-theme{font-size:.78rem;line-height:1.42;margin:0;color:#4a4337;}
+.transit-chips{gap:4px;margin:0;}
+.transit-chips .chip{font-size:.64rem;padding:2px 6px;line-height:1.4;}
+.month-text{font-size:.81rem;line-height:1.56;margin:0;color:#39332a;}
+.month-dodont{border-top:1.5px dashed rgba(27,26,23,.18);padding-top:6px;display:flex;flex-direction:column;gap:3px;margin-top:auto;}
+.month-dodont p{font-size:.75rem;line-height:1.45;margin:0;color:#4a4337;}
+.month-dodont strong{color:var(--ink);}
+.month-card .small-note{font-size:.67rem;margin:0;line-height:1.4;}
+
+/* Gemstones */
+.gem-top{margin-top:4px;}
+.gem-card{padding:15px;box-shadow:4px 4px 0 var(--ink);}
+.gem-card.mint{background:#E2FAF2;} .gem-card.yellow{background:var(--yellow-soft);}
+.gem-card h3{margin:4px 0 4px;font-size:1.24rem;line-height:1.25;}
+.gem-card>p{font-size:.8rem;line-height:1.5;color:#4a4337;margin:0 0 4px;}
+.active-row{background:#FFF0C2!important;}
+.table-wrap .planet-dot{display:inline-block;width:9px;height:9px;border-radius:50%;border:1.5px solid var(--ink);margin-right:5px;vertical-align:middle;}
+
+/* Yearly numbers on mobile */
+@media (max-width:1100px){
+  .month-grid{grid-template-columns:1fr;}
+  .phase-overview{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media (max-width:900px){
+  .report-hero{grid-template-columns:1fr;gap:10px;}
+  .report-hero .r-score{margin:2px auto 14px;}
+  .mini-mars{margin:2px auto 0;}
+  .sade-phases{grid-template-columns:1fr;}
+}
+@media (max-width:760px){
+  .report-hero{padding:14px;}
+  .month-grid{grid-template-columns:1fr;}
+  .phase-overview{grid-template-columns:1fr 1fr;gap:8px;}
+  .phase-mini{padding:9px 10px;box-shadow:2.5px 2.5px 0 var(--ink);}
+  .phase-mini strong{font-size:.84rem;}
+  .bar-row{grid-template-columns:minmax(78px,104px) minmax(0,1fr) auto;gap:7px;font-size:.76rem;}
+  .report-kv>div{flex-direction:column;gap:1px;align-items:flex-start;}
+  .report-kv strong{text-align:left;}
+  .sade-period{padding:10px;}
+  .sade-period header{gap:5px;}
+}
+
+/* ============ Numerology chart options ============ */
+.num-charts-card{padding:16px;}
+.num-chart-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 10px;}
+.num-chart-tab{border:2px solid var(--ink);border-radius:999px;background:var(--white);padding:5px 11px;font-family:inherit;font-size:.76rem;font-weight:700;line-height:1.35;box-shadow:1.5px 1.5px 0 var(--ink);}
+.num-chart-tab:hover{background:var(--yellow-soft);}
+.num-chart-tab.active{background:var(--yellow);transform:translate(-1px,-1px);box-shadow:2.5px 2.5px 0 var(--ink);}
+.num-chart-stage{border:2.2px solid var(--ink);border-radius:16px;background:#FFFBF3;padding:8px 8px 6px;min-height:250px;}
+.num-chart-fig{margin:0;}
+.num-chart-fig svg{width:100%;height:auto;display:block;max-height:420px;}
+.num-chart-fig figcaption{font-size:.77rem;line-height:1.5;color:#5c5446;padding:4px 6px 4px;border-top:1.5px dashed rgba(27,26,23,.16);margin-top:4px;}
+.num-chart-fig svg text{font-family:var(--font-body);}
+@media (max-width:760px){
+  .num-charts-card{padding:14px;}
+  .num-chart-stage{padding:4px 4px 4px;min-height:0;}
+  .num-chart-tab{font-size:.72rem;padding:4px 9px;}
+  .num-chart-fig figcaption{font-size:.72rem;}
+}

@@ -4,9 +4,12 @@ import { computeNumerology, NUM_CORE_HELP } from '../numerology.js';
 import { buildReadingContext } from '../ephemeris.js';
 import { aiBlock } from './dashboard.js';
 import { T, localize } from '../i18n.js';
+import { NUM_CHART_TABS, numChartHtml } from '../num-charts.js';
 
 let extra = { name: '', date: '', phone: '', vehicle: '', house: '' };
 let boundProfileId = '';
+let chartMode = 'bars';
+let renderedNum = null;
 
 export async function render(ctx) {
   const d = await ctx.ensureData();
@@ -18,6 +21,7 @@ export async function render(ctx) {
   const name = extra.name || p.name || 'User';
   const date = extra.date || p.date;
   const num = computeNumerology({ name, date, phone: extra.phone, vehicle: extra.vehicle, house: extra.house });
+  renderedNum = num;
   ctx.setReadingContext('numerology', {
     mode: 'numerology',
     focus: 'मेरा अंक ज्योतिष प्रोफ़ाइल, इस वर्ष की ऊर्जा और नाम/नंबरों के लिए व्यावहारिक सुझाव क्या हैं?',
@@ -42,6 +46,18 @@ export async function render(ctx) {
       <h3>${esc(localize(it.info.title))}</h3>
       <p>${esc(localize(it.info.planet))} · ${esc(localize(it.info.traits).split(',')[0])}</p>
     </article>`).join('')}
+  </section>
+
+  <section class="card num-charts-card" id="numCharts">
+    <div class="card-head">
+      <div><span class="eyebrow dark">${esc(T('Graphs', 'ग्राफ़'))}</span><h3>${esc(T('See your numbers from every angle', 'अपने अंकों को हर कोण से देखें'))}</h3></div>
+      <span class="pill lav">${esc(T('6 chart options', '6 चार्ट विकल्प'))}</span>
+    </div>
+    <p class="small-note">${esc(T('Choose a chart type. Every graph is drawn live from the same numbers above — bars for core numbers, radar for planes, donut for name harmony, a 9-year line, the Lo Shu heat grid and plane bars.', 'चार्ट प्रकार चुनें। हर ग्राफ़ ऊपर के उन्हीं अंकों से तुरंत बनता है — मुख्य अंकों के बार, तलों का रेडार, नाम तालमेल का डोनट, 9-वर्ष रेखा, लो शू हीट ग्रिड और तल बार।'))}</p>
+    <div class="num-chart-tabs" role="tablist" aria-label="${esc(T('Numerology graph options', 'अंक ज्योतिष ग्राफ़ विकल्प'))}">
+      ${NUM_CHART_TABS.map((t) => `<button type="button" class="num-chart-tab ${t.key === chartMode ? 'active' : ''}" role="tab" aria-selected="${t.key === chartMode}" data-num-chart="${t.key}">${esc(T(t.en, t.hi))}</button>`).join('')}
+    </div>
+    <div id="numChartStage" class="num-chart-stage" role="tabpanel">${numChartHtml(num, chartMode)}</div>
   </section>
 
   <div class="two-col">
@@ -121,6 +137,17 @@ function NUM_INFO_SHORT(n) {
 }
 
 export function mount(ctx, root) {
+  const tabs = [...root.querySelectorAll('[data-num-chart]')];
+  tabs.forEach((tab) => tab.addEventListener('click', () => {
+    chartMode = tab.dataset.numChart || 'bars';
+    tabs.forEach((t) => {
+      const on = t.dataset.numChart === chartMode;
+      t.classList.toggle('active', on);
+      t.setAttribute('aria-selected', String(on));
+    });
+    const stage = root.querySelector('#numChartStage');
+    if (stage) stage.innerHTML = numChartHtml(renderedNum, chartMode);
+  }));
   const form = root.querySelector('#numForm');
   form?.addEventListener('submit', (e) => {
     e.preventDefault();

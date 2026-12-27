@@ -33,17 +33,32 @@ import * as milanView from './views/milan.js';
 import * as vastuView from './views/vastu.js';
 import * as worldView from './views/world.js';
 import * as chatView from './views/chat.js';
+import * as reportsLife from './views/reports-life.js';
+import * as reportsTransit from './views/reports-transit.js';
+import * as reportsAstro from './views/reports-astro.js';
 
 const ROUTES = {
-  home: { label: 'आज', en: 'Today', icon: 'home', view: dashboardView, blurb: 'आज का पंचांग, गोचर, दशा और AI संदेश', group: 'main' },
+  home: { label: 'आज', en: 'My Day Today', icon: 'home', view: dashboardView, blurb: 'आज का पंचांग, गोचर, दशा और AI संदेश', group: 'main' },
   chat: { label: 'AI ज्योतिष', en: 'AI Astrologer', icon: 'chat', view: chatView, blurb: 'MyDivineAstro से कुछ भी पूछें — आवाज़ के साथ', group: 'main' },
-  kundli: { label: 'जन्म कुंडली', en: 'Birth Chart', icon: 'kundli', view: kundliView, blurb: 'D1 · D9 · D10 · ग्रह विश्लेषण · योग', group: 'jyotish' },
+  kundli: { label: 'जन्म कुंडली', en: 'Birth Chart / Kundli', icon: 'kundli', view: kundliView, blurb: 'D1 · D9 · D10 · ग्रह विश्लेषण · योग', group: 'jyotish' },
   panchang: { label: 'पंचांग', en: 'Panchang', icon: 'panchang', view: panchangView, blurb: 'तिथि, नक्षत्र, योग, राहु काल, मुहूर्त', group: 'jyotish' },
-  gochar: { label: 'गोचर', en: 'Transits', icon: 'gochar', view: gocharView, blurb: 'साढ़े साती और लाइव ट्रांजिट', group: 'jyotish' },
-  dasha: { label: 'दशा', en: 'Dasha', icon: 'dasha', view: dashaView, blurb: 'विंशोत्तरी महादशा · अंतर्दशा · प्रत्यंतर', group: 'jyotish' },
+  gochar: { label: 'गोचर', en: 'Gochar Phal (Transit Report)', icon: 'gochar', view: gocharView, blurb: 'साढ़े साती और लाइव ट्रांजिट', group: 'jyotish' },
+  dasha: { label: 'दशा', en: 'Dasha Phal Analysis', icon: 'dasha', view: dashaView, blurb: 'विंशोत्तरी महादशा · अंतर्दशा · प्रत्यंतर', group: 'jyotish' },
   varshphal: { label: 'वर्षफल', en: 'Annual Chart', icon: 'varshphal', view: varshphalView, blurb: 'सूर्य प्रत्यागमन · मुंथा · वर्षेश', group: 'jyotish' },
-  lalkitab: { label: 'लाल किताब', en: 'Lal Kitab', icon: 'lalkitab', view: lalkitabView, blurb: 'स्थिर घर, प्रभाव और सरल उपाय', group: 'jyotish' },
-  milan: { label: 'कुंडली मिलान', en: 'Matching', icon: 'milan', view: milanView, blurb: '36 गुण · मांगलिक · AI विश्लेषण', group: 'jyotish' },
+  lalkitab: { label: 'लाल किताब', en: 'Lal Kitab Horoscope', icon: 'lalkitab', view: lalkitabView, blurb: 'स्थिर घर, प्रभाव और सरल उपाय', group: 'jyotish' },
+  milan: { label: 'कुंडली मिलान', en: 'Match Horoscope', icon: 'milan', view: milanView, blurb: '36 गुण · मांगलिक · AI विश्लेषण', group: 'jyotish' },
+  life: { label: 'जीवन भविष्यफल', en: 'Your Life Predictions', icon: 'report', view: reportsLife.life, blurb: 'स्वभाव, प्रेम और करियर — एक साथ जानें', blurbEn: 'Know about your Nature, Love and Career', group: 'reports' },
+  yearly: { label: 'वार्षिक राशिफल', en: 'Yearly Horoscope', icon: 'varshphal', view: reportsTransit.yearly, blurb: 'चरणों के हिसाब से महीने-दर-महीने वार्षिक भविष्यफल', blurbEn: 'Personalised annual horoscope with phase-wise month-by-month predictions', group: 'reports' },
+  ascendant: { label: 'लग्न', en: 'Ascendant', icon: 'sun', view: reportsAstro.ascendant, blurb: 'लग्न, नक्षत्र और चंद्र राशि का अर्थ', blurbEn: 'What your Ascendant, Nakshatra and Moon sign tell about you', group: 'reports' },
+  nakshatra: { label: 'नक्षत्र', en: 'Nakshatra', icon: 'star', view: reportsAstro.nakshatra, blurb: 'जन्म नक्षत्र, पद, देवता, गण, योनि और नाड़ी', blurbEn: 'Know about your Nakshatra, pada, deity and classical attributes', group: 'reports' },
+  mangal: { label: 'मांगलिक दोष', en: 'Mangal Dosha', icon: 'flame', view: reportsTransit.mangal, blurb: 'मंगल दोष, असली प्रभाव और उपाय', blurbEn: 'Do you have Mangal Dosha? Its real impact and remedies', group: 'reports' },
+  sadesati: { label: 'साढ़े साती जीवन रिपोर्ट', en: 'Sade Sati Life Report', icon: 'gochar', view: reportsTransit.sadesati, blurb: 'पूरे जीवन की साढ़े साती अवधियाँ, चरण और मार्गदर्शन', blurbEn: 'Know the impact of Shani Sade Sati for your whole life', group: 'reports' },
+  kaalsarp: { label: 'कालसर्प दोष / योग', en: 'Kaal Sarp Dosh/Yog', icon: 'dasha', view: reportsTransit.kaalsarp, blurb: 'कालसर्प की स्थिति, प्रकार और संतुलित दृष्टि', blurbEn: 'Know about Kaal Sarp formation, type and balanced view', group: 'reports' },
+  gemstones: { label: 'रत्न रिपोर्ट', en: 'Gemstones Report', icon: 'gem', view: reportsAstro.gemstones, blurb: 'जीवन रत्न, भाग्य रत्न और किन रत्नों से बचें', blurbEn: 'Which gemstone will suit you? How to wear it and what to avoid', group: 'reports' },
+  love: { label: 'प्रेम', en: 'Love', icon: 'milan', view: reportsLife.love, blurb: 'प्रेम और संबंध की कुंडली', blurbEn: 'Know about your Love and relationship potential', group: 'reports' },
+  career: { label: 'करियर', en: 'Career', icon: 'briefcase', view: reportsLife.career, blurb: 'करियर की दिशा, उपयुक्त क्षेत्र और समय', blurbEn: 'Know about your Career direction and suitable fields', group: 'reports' },
+  nature: { label: 'स्वभाव', en: 'Nature', icon: 'lotus', view: reportsLife.nature, blurb: 'लग्न, चंद्र, सूर्य और नक्षत्र से स्वभाव', blurbEn: 'Know about your Nature from Lagna, Moon and Sun', group: 'reports' },
+  health: { label: 'स्वास्थ्य सूचकांक', en: 'Health Index', icon: 'shield', view: reportsLife.health, blurb: 'पारंपरिक स्वास्थ्य-शैली सूचकांक (चिकित्सकीय जाँच नहीं)', blurbEn: 'Check your traditional wellness index (not a medical test)', group: 'reports' },
   tarot: { label: 'टैरो', en: 'Tarot', icon: 'tarot', view: tarotView, blurb: 'शफल · कार्ड चुनें · पलटें · AI उत्तर', group: 'vishesh' },
   numerology: { label: 'अंक ज्योतिष', en: 'Numerology', icon: 'numerology', view: numerologyView, blurb: 'मूलांक · भाग्यांक · लो शू · नामांक', group: 'vishesh' },
   vastu: { label: 'वास्तु', en: 'Vastu', icon: 'vastu', view: vastuView, blurb: '8 दिशाएँ, कम्पास और सरल सुधार', group: 'vishesh' },
@@ -53,8 +68,10 @@ const ROUTES = {
 const GROUPS = [
   { key: 'main', title: 'मुख्य' },
   { key: 'jyotish', title: 'वैदिक ज्योतिष' },
+  { key: 'reports', title: 'रिपोर्ट्स', titleEn: 'Reports' },
   { key: 'vishesh', title: 'विशेष द्वार' }
 ];
+const groupLabel = (g) => (g.titleEn ? T(g.titleEn, g.title) : g.title);
 
 let appRoot = null;
 let dataCache = null;
@@ -134,7 +151,7 @@ function buildShell() {
         <span class="brand-text"><strong>MyDivineAstro<span class="brand-dot">.</span></strong><small>AI ज्योतिष · MyDivineAstro</small></span>
       </a>
       <nav class="side-nav">
-        ${GROUPS.map((g) => `<div class="nav-group"><span class="nav-title">${esc(g.title)}</span>${navHtml(g.key)}</div>`).join('')}
+        ${GROUPS.map((g) => `<div class="nav-group"><span class="nav-title">${esc(groupLabel(g))}</span>${navHtml(g.key)}</div>`).join('')}
       </nav>
       <div class="side-foot">
         <button type="button" class="profile-mini" data-action="open-profiles">
@@ -262,8 +279,8 @@ async function renderRoute(sameRoute = false) {
 function morePageHtml() {
   return `<section class="view view-more">
     <div class="view-head"><div><p class="view-date">सभी विभाग</p><h1 class="view-title">MyDivineAstro का पूरा नक्शा <span class="title-dot">।</span></h1><p class="view-sub">ज्योतिष के हर मुख्य द्वार पर एक dedicated अनुभव — हर जगह सटीक गणना और AI मार्गदर्शन।</p></div></div>
-    ${GROUPS.map((g) => `<div class="section-block"><div class="section-head"><div><span class="eyebrow dark">${esc(g.title)}</span><h2>${esc(g.title)}</h2></div></div>
-      <div class="more-grid">${Object.entries(ROUTES).filter(([, r]) => r.group === g.key).map(([key, r]) => `<a class="more-tile card" href="#/${key}"><span class="more-icon">${icon(r.icon)}</span><div><strong>${esc(T(r.en, r.label))}</strong><small>${esc(T('', r.en))}</small><p>${esc(r.blurb)}</p></div>${icon('arrow', 'more-arrow')}</a>`).join('')}</div></div>`).join('')}
+    ${GROUPS.map((g) => `<div class="section-block"><div class="section-head"><div><span class="eyebrow dark">${esc(groupLabel(g))}</span><h2>${esc(groupLabel(g))}</h2></div></div>
+      <div class="more-grid">${Object.entries(ROUTES).filter(([, r]) => r.group === g.key).map(([key, r]) => `<a class="more-tile card" href="#/${key}"><span class="more-icon">${icon(r.icon)}</span><div><strong>${esc(T(r.en, r.label))}</strong><small>${esc(T('', r.en))}</small><p>${esc(r.blurbEn ? T(r.blurbEn, r.blurb) : r.blurb)}</p></div>${icon('arrow', 'more-arrow')}</a>`).join('')}</div></div>`).join('')}
     <div class="tip-strip card"><span class="tip-icon">${icon('sparkles')}</span><p><strong>AI हर जगह:</strong> कुंडली, गोचर, दशा, वर्षफल, लाल किताब, अंक ज्योतिष, टैरो, मिलान, वास्तु और विश्व ज्योतिष — हर विभाग में "AI से पढ़ें" बटन है, और जवाब आवाज़ में भी सुनाया जाता है।</p></div>
   </section>`;
 }
@@ -477,7 +494,7 @@ function openMoreSheet() {
   const s = getSettings();
   const body = `
     <div class="sheet-links">
-      ${GROUPS.map((g) => `<span class="nav-title">${esc(g.title)}</span><div class="sheet-grid">${Object.entries(ROUTES).filter(([, r]) => r.group === g.key).map(([key, r]) => `<a class="sheet-link" href="#/${key}">${icon(r.icon)}<span><strong>${esc(T(r.en, r.label))}</strong><small>${esc(T('', r.en))}</small></span></a>`).join('')}</div>`).join('')}
+      ${GROUPS.map((g) => `<span class="nav-title">${esc(groupLabel(g))}</span><div class="sheet-grid">${Object.entries(ROUTES).filter(([, r]) => r.group === g.key).map(([key, r]) => `<a class="sheet-link" href="#/${key}">${icon(r.icon)}<span><strong>${esc(T(r.en, r.label))}</strong></span></a>`).join('')}</div>`).join('')}
     </div>
     <div class="sheet-toggles">
       <button type="button" class="sheet-toggle ${s.voice ? 'on' : ''}" id="sheetVoice">${icon(s.voice ? 'volume' : 'volumeOff')} आवाज़ ${s.voice ? 'चालू' : 'बंद'}</button>

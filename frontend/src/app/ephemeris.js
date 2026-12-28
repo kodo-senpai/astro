@@ -495,7 +495,7 @@ function buildAntardashas(md, mdStartMs, mdFullYears) {
   return ads;
 }
 
-function buildPratyantardashas(ad, adStartMs, adYears) {
+export function buildPratyantardashas(ad, adStartMs, adYears) {
   const adIdx = DASHA_SEQUENCE.findIndex((d) => d.key === ad.key);
   let t = adStartMs;
   const pds = [];

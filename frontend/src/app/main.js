@@ -37,7 +37,9 @@ import * as reportsLife from './views/reports-life.js';
 import * as reportsTransit from './views/reports-transit.js';
 import * as reportsAstro from './views/reports-astro.js';
 import * as vedicNumView from './views/vedic-numerology.js';
+import * as vedicNumChartView from './views/vedic-numerology-chart.js';
 import * as rashifalView from './views/rashifal.js';
+import * as dashaCalcView from './views/dasha-calculator.js';
 
 const ROUTES = {
   home: { label: 'आज', en: 'My Day Today', icon: 'home', view: dashboardView, blurb: 'आज का पंचांग, गोचर, दशा और AI संदेश', group: 'main' },
@@ -64,6 +66,8 @@ const ROUTES = {
   tarot: { label: 'टैरो', en: 'Tarot', icon: 'tarot', view: tarotView, blurb: 'शफल · कार्ड चुनें · पलटें · AI उत्तर', group: 'vishesh' },
   numerology: { label: 'अंक ज्योतिष', en: 'Numerology', icon: 'numerology', view: numerologyView, blurb: 'मूलांक · भाग्यांक · लो शू · नामांक', group: 'vishesh' },
   vedicnum: { label: 'वैदिक अंक ज्योतिष', en: 'Vedic Numerology', icon: 'numerology', view: vedicNumView, blurb: 'मूलांक, भाग्यांक, नामांक और विस्तृत अर्थ', blurbEn: 'Detailed Vedic numerology with meanings, cycles and remedies', group: 'vishesh' },
+  vedicnumchart: { label: 'वैदिक अंक चार्ट', en: 'Vedic Numerology Chart', icon: 'numerology', view: vedicNumChartView, blurb: 'सुपर-विस्तृत अंक चार्ट, ग्राफ़ और उपाय', blurbEn: 'Super-detailed Vedic numerology chart, graphs and remedies', group: 'vishesh' },
+  dashacalc: { label: 'दशा कैलकुलेटर', en: 'Dasha Calculator', icon: 'dasha', view: dashaCalcView, blurb: 'किसी भी तिथि की विस्तृत दशा और अर्थ', blurbEn: 'Super-detailed dasha calculator and insight for any date', group: 'jyotish' },
   rashifal: { label: 'सामान्य राशिफल', en: 'General Rashifal', icon: 'star', view: rashifalView, blurb: 'सभी 12 राशियों का सामान्य राशिफल', blurbEn: 'General horoscope for all 12 signs from live transits', group: 'vishesh' },
   vastu: { label: 'वास्तु', en: 'Vastu', icon: 'vastu', view: vastuView, blurb: '8 दिशाएँ, कम्पास और सरल सुधार', group: 'vishesh' },
   world: { label: 'विश्व ज्योतिष', en: 'World Astrology', icon: 'world', view: worldView, blurb: 'पश्चिमी ट्रॉपिकल + चीनी राशिचक्र', group: 'vishesh' }
@@ -77,6 +81,14 @@ const GROUPS = [
 ];
 const groupLabel = (g) => (g.titleEn ? T(g.titleEn, g.title) : g.title);
 
+const ROUTE_ALIASES = {
+  vedicchart: 'vedicnumchart', numchart: 'vedicnumchart', vedicnum2: 'vedicnumchart',
+  supervedicnum: 'vedicnumchart', numerologychart: 'vedicnumchart', vedicnumreport: 'vedicnumchart',
+  vedicnumchart2: 'vedicnumchart', vedicnumsuper: 'vedicnumchart',
+  dashacalculator: 'dashacalc', 'dasha-calc': 'dashacalc', superdasha: 'dashacalc',
+  dashainsight: 'dashacalc', dashaanalysis: 'dashacalc', 'dasha-insight': 'dashacalc',
+  dashacalc2: 'dashacalc', superdasha: 'dashacalc'
+};
 let appRoot = null;
 let dataCache = null;
 let pendingKey = '';
@@ -254,6 +266,7 @@ async function renderRoute(sameRoute = false) {
   const viewRoot = $('#viewRoot', appRoot);
   if (!viewRoot) { bootApp(); return; }
   let raw = (location.hash || '#/home').replace(/^#\/?/, '').split('?')[0] || 'home';
+  if (ROUTE_ALIASES[raw]) raw = ROUTE_ALIASES[raw];
   if (raw === 'more' || !ROUTES[raw]) raw = raw === 'more' ? 'more' : 'home';
   currentRoute = raw;
   stopSpeaking();

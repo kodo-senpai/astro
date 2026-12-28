@@ -21,8 +21,9 @@ const CORE_LABELS = [
   ['Soul Urge', 'सोल अर्ज'], ['Personality', 'पर्सनैलिटी'], ['Birthday', 'बर्थडे'], ['Chaldean', 'कैल्डियन']
 ];
 const PLANE_SHORT = [
-  ['Mind (4-9-2)', 'मन (4-9-2)'], ['Will (3-5-7)', 'संकल्प (3-5-7)'], ['Action (8-1-6)', 'क्रिया (8-1-6)'],
-  ['Success (2-5-8)', 'सफलता (2-5-8)'], ['Resolve (4-5-6)', 'निश्चय (4-5-6)'], ['Plan (2-3-4)', 'योजना (2-3-4)']
+  ['Mental (4-9-2)', 'मानसिक (4-9-2)'], ['Emotional (3-5-7)', 'भावनात्मक (3-5-7)'], ['Practical (8-1-6)', 'व्यावहारिक (8-1-6)'],
+  ['Thought (4-3-8)', 'विचार (4-3-8)'], ['Will (9-5-1)', 'इच्छाशक्ति (9-5-1)'], ['Action (2-7-6)', 'क्रिया (2-7-6)'],
+  ['Golden (4-5-6)', 'स्वर्ण योग (4-5-6)'], ['Silver (2-5-8)', 'रजत योग (2-5-8)']
 ];
 
 function fig(inner, label, caption) {
@@ -63,16 +64,18 @@ function barsChart(num) {
 function radarChart(num) {
   const cx = 340, cy = 166, R = 102;
   const vals = num.planes.map((p) => p.present);
+  const N = vals.length || 8;
+  const step = 360 / N;
   const pt = (i, r) => {
-    const a = (-90 + i * 60) * Math.PI / 180;
+    const a = (-90 + i * step) * Math.PI / 180;
     return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
   };
   let s = '';
   [1, 2, 3].forEach((ring) => {
-    const pts = [0, 1, 2, 3, 4, 5].map((i) => pt(i, (R * ring) / 3).join(',')).join(' ');
+    const pts = Array.from({ length: N }, (_, i) => pt(i, (R * ring) / 3).join(',')).join(' ');
     s += `<polygon points="${pts}" fill="${ring === 3 ? '#FFFBF4' : 'none'}" stroke="rgba(27,26,23,.18)" stroke-width="1.4" ${ring < 3 ? 'stroke-dasharray="3 4"' : ''}/>`;
   });
-  [0, 1, 2, 3, 4, 5].forEach((i) => {
+  Array.from({ length: N }, (_, i) => i).forEach((i) => {
     const [x, y] = pt(i, R);
     s += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(27,26,23,.18)" stroke-width="1.3"/>`;
   });
@@ -84,8 +87,8 @@ function radarChart(num) {
     const [lx, ly] = pt(i, R + 34);
     const anchor = Math.abs(lx - cx) < 8 ? 'middle' : lx > cx ? 'start' : 'end';
     const label = l(PLANE_SHORT[i][0], PLANE_SHORT[i][1]);
-    s += svgText(lx, ly - 2, label, { size: 11.5, anchor });
-    s += svgText(lx, ly + 12, `${v}/3${v === 3 ? ' ✓' : ''}`, { size: 11, fill: v === 3 ? '#1E8D82' : MUTED, anchor });
+    s += svgText(lx, ly - 2, label, { size: 10, anchor });
+    s += svgText(lx, ly + 12, `${v}/3${v === 3 ? ' ✓' : ''}`, { size: 10, fill: v === 3 ? '#1E8D82' : MUTED, anchor });
   });
   s += `<circle cx="${cx}" cy="${cy}" r="3.5" fill="${INK}"/>`;
   return fig(s, l('Radar chart of Lo Shu planes', 'लो शू तलों का रडार चार्ट'),

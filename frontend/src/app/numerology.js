@@ -87,12 +87,14 @@ export function computeNumerology({ name, date, phone = '', vehicle = '', house 
   const missing = [];
   for (let i = 1; i <= 9; i++) if (!counts[i]) missing.push(i);
   const planes = [
-    { name: 'विचार/मानसिक तल (4-9-2)', nums: [4, 9, 2] },
-    { name: 'इच्छाशक्ति/भावनात्मक तल (3-5-7)', nums: [3, 5, 7] },
-    { name: 'क्रिया/व्यावहारिक तल (8-1-6)', nums: [8, 1, 6] },
-    { name: 'सफलता की रेखा (2-5-8)', nums: [2, 5, 8] },
-    { name: 'संकल्प की रेखा (4-5-6)', nums: [4, 5, 6] },
-    { name: 'योजना की रेखा (2-3-4)', nums: [2, 3, 4] }
+    { name: 'मानसिक तल (4-9-2)', nums: [4, 9, 2] },
+    { name: 'भावनात्मक तल (3-5-7)', nums: [3, 5, 7] },
+    { name: 'व्यावहारिक तल (8-1-6)', nums: [8, 1, 6] },
+    { name: 'विचार तल (4-3-8)', nums: [4, 3, 8] },
+    { name: 'इच्छाशक्ति तल (9-5-1)', nums: [9, 5, 1] },
+    { name: 'क्रिया तल (2-7-6)', nums: [2, 7, 6] },
+    { name: 'स्वर्ण योग (4-5-6)', nums: [4, 5, 6] },
+    { name: 'रजत योग (2-5-8)', nums: [2, 5, 8] }
   ].map((p) => ({ ...p, present: p.nums.filter((n) => counts[n] > 0).length, complete: p.nums.every((n) => counts[n] > 0) }));
 
   // Name balance: friendly numbers for the Driver.

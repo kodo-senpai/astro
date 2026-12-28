@@ -1,6 +1,6 @@
 // Detailed Vedic numerology view: Mulank, Bhagyank, name number, Lo Shu, personal cycles.
 import { esc, icon } from '../ui.js';
-import { computeNumerology, NUM_INFO, reduceSingle } from '../numerology.js';
+import { computeNumerology, NUM_INFO, reduceSingle, computeVedicGrid } from '../numerology.js';
 import { buildReadingContext } from '../ephemeris.js';
 import { aiBlock } from './dashboard.js';
 import { T, localize } from '../i18n.js';
@@ -25,6 +25,7 @@ export async function render(ctx) {
   const name = p.name || 'User';
   const date = p.date;
   const num = computeNumerology({ name, date, phone: '', vehicle: '', house: '' });
+  const vgrid = computeVedicGrid(date);
   ctx.setReadingContext('numerology', { mode: 'numerology', focus: 'वैदिक अंक ज्योतिष का विस्तृत विश्लेषण', context: buildReadingContext(d.chart, { numerology: num }) });
 
   const info = (n) => NUM_INFO[n] || NUM_INFO[reduceSingle(n)] || {};
@@ -75,6 +76,33 @@ export async function render(ctx) {
   <section class="card panic-card">
     <div class="card-head"><div><span class="eyebrow dark">${esc(T('Core Vedic numbers', 'मुख्य वैदिक अंक'))}</span><h3>${esc(T('Detailed meaning of each number', 'हर अंक का विस्तृत अर्थ'))}</h3></div></div>
     <div class="num-detail-grid">${coreCards}</div>
+  </section>
+
+  <section class="card panic-card">
+    <div class="card-head"><div><span class="eyebrow dark">${esc(T('Vedic grid', 'वैदिक ग्रिड'))}</span><h3>${esc(T('Planet-based 3×3 Vedic grid (3-1-9 / 6-7-5 / 2-8-4)', 'ग्रह-आधारित 3×3 वैदिक ग्रिड (3-1-9 / 6-7-5 / 2-8-4)'))}</h3></div><span class="chip plain">9 ${esc(T('seats', 'सीटें'))}</span></div>
+    <div class="loshu-wrap">
+      <div class="loshu-grid vedic-grid">
+        ${vgrid.grid.flat().map((cell) => `<div class="loshu-cell ${cell.count ? 'has' : 'miss'}">
+          <span class="loshu-num">${cell.num}</span>
+          <span class="loshu-count">${cell.display === '—' ? '—' : cell.display}</span>
+          <span class="vedic-planet">${esc(vgrid.planet[cell.num])}</span>
+        </div>`).join('')}
+      </div>
+      <div class="loshu-side">
+        <span class="mini-label">${esc(T('Present', 'उपस्थित'))}</span>
+        <div class="chip-row">${vgrid.present.map((n) => `<span class="chip mint">${n}</span>`).join('') || '—'}</div>
+        <span class="mini-label">${esc(T('Repeated', 'दोहराए'))}</span>
+        <div class="chip-row">${vgrid.repeated.length ? vgrid.repeated.map((n) => `<span class="chip yellow">${n}×${vgrid.counts[n]}</span>`).join('') : '—'}</div>
+        <span class="mini-label">${esc(T('Missing', 'अनुपस्थित'))}</span>
+        <div class="chip-row">${vgrid.missing.length ? vgrid.missing.map((n) => `<span class="chip pink">${n}</span>`).join('') : '<span class="chip mint">' + esc(T('All present', 'सभी उपस्थित')) + '</span>'}</div>
+        <span class="mini-label">${esc(T('Bhagyank added', 'भाग्यांक जोड़ा'))}</span>
+        <div class="chip-row"><span class="chip lav">${vgrid.bhagyank}</span>${vgrid.mulankAdded ? `<span class="chip lav">${esc(T('Mulank', 'मूलांक'))} ${vgrid.mulank}</span>` : ''}</div>
+      </div>
+    </div>
+    <div class="plane-list" style="margin-top:12px">
+      ${vgrid.planes.map((pl) => `<div class="plane ${pl.complete ? 'complete' : ''}"><span>${esc(pl.name)}</span><small>${pl.present}/3</small></div>`).join('')}
+    </div>
+    <p class="small-note">${esc(T('Layout follows planets: 3 Jupiter, 1 Sun, 9 Mars; 6 Venus, 7 Ketu, 5 Mercury; 2 Moon, 8 Saturn, 4 Rahu. Birth date DD-MM-YY (last two year digits), zeros dropped; Bhagyank always added; Mulank added on compound days (11–19, 21–29, 31).', 'लेआउट ग्रहों के अनुसार: 3 गुरु, 1 सूर्य, 9 मंगल; 6 शुक्र, 7 केतु, 5 बुध; 2 चंद्र, 8 शनि, 4 राहु। जन्म तिथि DD-MM-YY (वर्ष के अंतिम दो अंक), शून्य हटाए; भाग्यांक हमेशा जोड़ा; मूलांक यौगिक दिनों (11–19, 21–29, 31) पर जोड़ा।'))}</p>
   </section>
 
   <section class="card panic-card">

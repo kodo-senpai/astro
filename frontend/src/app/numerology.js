@@ -151,3 +151,38 @@ export function computeNumerology({ name, date, phone = '', vehicle = '', house 
 }
 
 export const NUM_CORE_HELP = 'मूलांक = जन्म तिथि का एक अंक; भाग्यांक = पूरी जन्म तिथि का योग; नामांक पाइथागोरियन और कैल्डियन दोनों से।';
+
+// Vedic (planet-based) 3x3 grid: layout 3-1-9 / 6-7-5 / 2-8-4.
+export function computeVedicGrid(date) {
+  const [y, m, d] = String(date || '').split('-').map(Number);
+  if (!y || !m || !d) return null;
+  const day = d, month = m, year = y;
+  const yy = String(year).slice(-2).padStart(2, '0');
+  const dd = String(day).padStart(2, '0');
+  const mm = String(month).padStart(2, '0');
+  const dateDigits = (dd + mm + yy).split('').map(Number).filter((n) => n >= 1 && n <= 9);
+  const counts = {};
+  for (let i = 1; i <= 9; i++) counts[i] = 0;
+  for (const dig of dateDigits) counts[dig]++;
+  const fullSum = `${day}${month}${year}`.split('').map(Number).reduce((s, x) => s + x, 0);
+  const bhagyank = reduceSingle(fullSum);
+  counts[bhagyank]++;
+  const mulank = reduceSingle(day);
+  const compoundDay = (day >= 11 && day <= 19) || (day >= 21 && day <= 29) || day === 31;
+  if (compoundDay) counts[mulank]++;
+  const layout = [[3, 1, 9], [6, 7, 5], [2, 8, 4]];
+  const grid = layout.map((row) => row.map((n) => ({ num: n, count: counts[n], display: counts[n] ? String(n).repeat(counts[n]) : '—' })));
+  const present = [1,2,3,4,5,6,7,8,9].filter((n) => counts[n] > 0);
+  const repeated = [1,2,3,4,5,6,7,8,9].filter((n) => counts[n] >= 2);
+  const missing = [1,2,3,4,5,6,7,8,9].filter((n) => counts[n] === 0);
+  const planes = [
+    { name: 'Mental (3-1-9)', nums: [3, 1, 9] },
+    { name: 'Emotional (6-7-5)', nums: [6, 7, 5] },
+    { name: 'Practical (2-8-4)', nums: [2, 8, 4] },
+    { name: 'Thought (3-6-2)', nums: [3, 6, 2] },
+    { name: 'Will (1-7-8)', nums: [1, 7, 8] },
+    { name: 'Action (9-5-4)', nums: [9, 5, 4] }
+  ].map((p) => ({ ...p, present: p.nums.filter((n) => counts[n] > 0).length, complete: p.nums.every((n) => counts[n] > 0) }));
+  const PLANET = { 1: 'Sun', 2: 'Moon', 3: 'Jupiter', 4: 'Rahu', 5: 'Mercury', 6: 'Venus', 7: 'Ketu', 8: 'Saturn', 9: 'Mars' };
+  return { counts, grid, layout, present, repeated, missing, planes, bhagyank, mulank, mulankAdded: compoundDay, planet: PLANET };
+}

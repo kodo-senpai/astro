@@ -140,3 +140,21 @@
   .num-chart-tab{font-size:.72rem;padding:4px 9px;}
   .num-chart-fig figcaption{font-size:.72rem;}
 }
+
+/* General rashifal grid */
+.rashifal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 16px; }
+.rashifal-card { padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+.rashifal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.rashifal-head h3 { margin: 4px 0 0; font-size: 1.1rem; }
+.rashifal-section { border-top: 1px solid rgba(27,26,23,.08); padding-top: 8px; }
+.rashifal-section .mini-label { display: block; margin-bottom: 4px; }
+.rashifal-section p { margin: 0; font-size: .92rem; line-height: 1.55; }
+.rashifal-lucky { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rashifal-houses { font-size: .78rem; color: var(--muted, #766C5C); }
+
+/* Vedic numerology detail cards */
+.num-detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.num-detail-card { padding: 16px; }
+.num-detail-card .num-big.small { font-size: 2rem; }
+.num-detail-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; }
+.num-detail-list li { font-size: .88rem; line-height: 1.45; }

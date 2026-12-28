@@ -2,7 +2,7 @@
 // Everything here is rule-based on classical house/planet factors, with transparent
 // reasoning and no fear-based claims. Summaries are English for the AI context.
 import {
-  initEphemeris, msToJd, jdToMs, signOf, norm360, localToUtcMs, formatDate, computeDasha, buildVarga, NAK_SPAN
+  initEphemeris, msToJd, jdToMs, signOf, norm360, localToUtcMs, formatDate, computeDasha, buildVarga, NAK_SPAN, computeTransits
 } from './ephemeris.js';
 import { SIGNS, NAKSHATRAS, DASHA_BY_KEY } from './vedic-data.js';
 import { reduceSingle } from './numerology.js';
@@ -848,3 +848,115 @@ export async function computeYearlyForecast(natal, year, tz, nowMs = Date.now())
     ].join('\n')
   };
 }
+
+// ---------- General rashifal (all signs, no profile needed) ----------
+const GENERAL_LUCKY = [
+  { num: 9, colorEn: 'Red', colorHi: 'लाल', dayEn: 'Tuesday', dayHi: 'मंगलवार' },
+  { num: 6, colorEn: 'Green', colorHi: 'हरा', dayEn: 'Friday', dayHi: 'शुक्रवार' },
+  { num: 5, colorEn: 'Green / Yellow', colorHi: 'हरा / पीला', dayEn: 'Wednesday', dayHi: 'बुधवार' },
+  { num: 2, colorEn: 'White', colorHi: 'सफेद', dayEn: 'Monday', dayHi: 'सोमवार' },
+  { num: 1, colorEn: 'Gold', colorHi: 'सुनहरा', dayEn: 'Sunday', dayHi: 'रविवार' },
+  { num: 5, colorEn: 'Green', colorHi: 'हरा', dayEn: 'Wednesday', dayHi: 'बुधवार' },
+  { num: 6, colorEn: 'Pink / White', colorHi: 'गुलाबी / सफेद', dayEn: 'Friday', dayHi: 'शुक्रवार' },
+  { num: 9, colorEn: 'Maroon', colorHi: 'मैरून', dayEn: 'Tuesday', dayHi: 'मंगलवार' },
+  { num: 3, colorEn: 'Yellow', colorHi: 'पीला', dayEn: 'Thursday', dayHi: 'गुरुवार' },
+  { num: 8, colorEn: 'Blue / Black', colorHi: 'नीला / काला', dayEn: 'Saturday', dayHi: 'शनिवार' },
+  { num: 8, colorEn: 'Blue', colorHi: 'नीला', dayEn: 'Saturday', dayHi: 'शनिवार' },
+  { num: 3, colorEn: 'Yellow / White', colorHi: 'पीला / सफेद', dayEn: 'Thursday', dayHi: 'गुरुवार' }
+];
+
+const SAT_PHRASE = [
+  { en: 'responsibility and self-discipline', hi: 'ज़िम्मेदारी और आत्म-अनुशासन' },
+  { en: 'careful speech and money habits', hi: 'सावधान वाणी और धन आदतें' },
+  { en: 'courage, siblings and short initiatives', hi: 'साहस, भाई-बहन और छोटी पहल' },
+  { en: 'home, mother and inner stability', hi: 'घर, माता और आंतरिक स्थिरता' },
+  { en: 'creative discipline and children matters', hi: 'रचनात्मक अनुशासन और संतान विषय' },
+  { en: 'service, health routines and competition', hi: 'सेवा, स्वास्थ्य दिनचर्या और प्रतिस्पर्धा' },
+  { en: 'partnership patience and fairness', hi: 'साझेदारी में धैर्य और न्याय' },
+  { en: 'research, transformation and shared resources', hi: 'शोध, रूपांतरण और साझा संसाधन' },
+  { en: 'teachers, luck and long journeys', hi: 'गुरु, भाग्य और लंबी यात्रा' },
+  { en: 'career structure, status and duty', hi: 'करियर संरचना, प्रतिष्ठा और कर्तव्य' },
+  { en: 'networks, gains and long-term goals', hi: 'नेटवर्क, लाभ और दीर्घकालिक लक्ष्य' },
+  { en: 'rest, expenses and foreign or spiritual links', hi: 'विश्राम, खर्च और विदेशी या आध्यात्मिक संबंध' }
+];
+
+const JUP_PHRASE = [
+  { en: 'confidence and new beginnings', hi: 'आत्मविश्वास और नई शुरुआत' },
+  { en: 'wealth, family values and speech', hi: 'धन, पारिवारिक मूल्य और वाणी' },
+  { en: 'skills, courage and communication', hi: 'कौशल, साहस और संवाद' },
+  { en: 'home, mother and inner growth', hi: 'घर, माता और आंतरिक वृद्धि' },
+  { en: 'creativity, romance and children', hi: 'रचनात्मकता, प्रेम और संतान' },
+  { en: 'service, healing and daily improvement', hi: 'सेवा, उपचार और दैनिक सुधार' },
+  { en: 'partnerships and wise guidance', hi: 'साझेदारी और बुद्धिमान मार्गदर्शन' },
+  { en: 'research and shared resources', hi: 'शोध और साझा संसाधन' },
+  { en: 'luck, teachers and higher learning', hi: 'भाग्य, गुरु और उच्च शिक्षा' },
+  { en: 'career recognition and status', hi: 'करियर पहचान और प्रतिष्ठा' },
+  { en: 'gains, friends and fulfilment of wishes', hi: 'लाभ, मित्र और इच्छापूर्ति' },
+  { en: 'spiritual retreat, rest and foreign support', hi: 'आध्यात्मिक विश्राम, विश्राम और विदेशी सहयोग' }
+];
+
+const VEN_PHRASE = [
+  { en: 'self-image and personal charm', hi: 'स्व-छवि और व्यक्तिगत आकर्षण' },
+  { en: 'money, comfort and family harmony', hi: 'धन, सुविधा और पारिवारिक सामंजस्य' },
+  { en: 'communication and social grace', hi: 'संवाद और सामाजिक शिष्टता' },
+  { en: 'home, comfort and emotional bonding', hi: 'घर, सुख और भावनात्मक जुड़ाव' },
+  { en: 'romance, creativity and joy', hi: 'प्रेम, रचनात्मकता और आनंद' },
+  { en: 'service, health and daily care', hi: 'सेवा, स्वास्थ्य और दैनिक देखभाल' },
+  { en: 'partnership, marriage and balance', hi: 'साझेदारी, विवाह और संतुलन' },
+  { en: 'deep bonds and shared resources', hi: 'गहरे बंधन और साझा संसाधन' },
+  { en: 'long-distance love and teachers', hi: 'लंबी दूरी का प्रेम और गुरु' },
+  { en: 'public image and professional charm', hi: 'सार्वजनिक छवि और व्यावसायिक आकर्षण' },
+  { en: 'friendship, gains and social life', hi: 'मित्रता, लाभ और सामाजिक जीवन' },
+  { en: 'private affection and rest', hi: 'निजी स्नेह और विश्राम' }
+];
+
+const MARS_PHRASE = [
+  { en: 'energy and new initiative', hi: 'ऊर्जा और नई पहल' },
+  { en: 'effort for money and family', hi: 'धन और परिवार के लिए प्रयास' },
+  { en: 'courage and direct speech', hi: 'साहस और सीधी वाणी' },
+  { en: 'home repairs and emotional drive', hi: 'घर का काम और भावनात्मक धक्का' },
+  { en: 'creative energy and romance', hi: 'रचनात्मक ऊर्जा और प्रेम' },
+  { en: 'competition, service and health', hi: 'प्रतिस्पर्धा, सेवा और स्वास्थ्य' },
+  { en: 'partnership assertiveness', hi: 'साझेदारी में दृढ़ता' },
+  { en: 'transformation and research', hi: 'रूपांतरण और शोध' },
+  { en: 'travel and strong beliefs', hi: 'यात्रा और दृढ़ विश्वास' },
+  { en: 'career drive and authority', hi: 'करियर धक्का और अधिकार' },
+  { en: 'team leadership and gains', hi: 'टीम नेतृत्व और लाभ' },
+  { en: 'private energy and foreign links', hi: 'निजी ऊर्जा और विदेशी संबंध' }
+];
+
+const MERC_PHRASE = [
+  { en: 'new ideas and self-expression', hi: 'नए विचार और आत्म-अभिव्यक्ति' },
+  { en: 'financial planning and family talk', hi: 'वित्तीय योजना और परिवारिक बातचीत' },
+  { en: 'learning, writing and networking', hi: 'सीखना, लिखना और नेटवर्किंग' },
+  { en: 'home decisions and study', hi: 'घर के निर्णय और अध्ययन' },
+  { en: 'creative communication', hi: 'रचनात्मक संवाद' },
+  { en: 'problem-solving and service', hi: 'समस्या-समाधान और सेवा' },
+  { en: 'business talks and contracts', hi: 'व्यापारिक बातचीत और अनुबंध' },
+  { en: 'research and hidden information', hi: 'शोध और छुपी जानकारी' },
+  { en: 'higher studies and teaching', hi: 'उच्च शिक्षा और शिक्षण' },
+  { en: 'professional planning', hi: 'व्यावसायिक योजना' },
+  { en: 'social contacts and goals', hi: 'सामाजिक संपर्क और लक्ष्य' },
+  { en: 'quiet reflection and foreign study', hi: 'शांत चिंतन और विदेशी अध्ययन' }
+];
+
+const SUN_PHRASE = [
+  { en: 'visibility and self-respect', hi: 'पहचान और आत्मसम्मान' },
+  { en: 'family authority and values', hi: 'पारिवारिक अधिकार और मूल्य' },
+  { en: 'courage and initiative', hi: 'साहस और पहल' },
+  { en: 'home and roots', hi: 'घर और जड़ें' },
+  { en: 'creativity and leadership', hi: 'रचनात्मकता और नेतृत्व' },
+  { en: 'service and health', hi: 'सेवा और स्वास्थ्य' },
+  { en: 'partnerships and public dealings', hi: 'साझेदारी और सार्वजनिक व्यवहार' },
+  { en: 'transformation and research', hi: 'रूपांतरण और शोध' },
+  { en: 'luck and higher purpose', hi: 'भाग्य और उच्च उद्देश्य' },
+  { en: 'career and status', hi: 'करियर और प्रतिष्ठा' },
+  { en: 'networks and gains', hi: 'नेटवर्क और लाभ' },
+  { en: 'rest and spiritual growth', hi: 'विश्राम और आध्यात्मिक वृद्धि' }
+];
+
+const HEALTH_PHRASE = {
+  high: { en: 'Energy is steady; keep routine, hydration and sleep regular.', hi: 'ऊर्जा स्थिर है; दिनचर्या, हाइड्रेशन और नींद नियमित रखें।' },
+  mid: { en: 'Moderate energy; avoid overwork and protect digestion and sleep.', hi: 'मध्यम ऊर्जा; अति-काम से बचें और पाचन व नींद बचाएँ।' },
+  low: { en: 'Energy may dip; prioritise rest, gentle exercise and stress control.', hi: 'ऊर्जा गिर सकती है; विश्राम, हल्का व्यायाम और तनाव नियंत्रण प्राथमिकता दें।' }
+};

@@ -36,6 +36,8 @@ import * as chatView from './views/chat.js';
 import * as reportsLife from './views/reports-life.js';
 import * as reportsTransit from './views/reports-transit.js';
 import * as reportsAstro from './views/reports-astro.js';
+import * as vedicNumView from './views/vedic-numerology.js';
+import * as rashifalView from './views/rashifal.js';
 
 const ROUTES = {
   home: { label: 'आज', en: 'My Day Today', icon: 'home', view: dashboardView, blurb: 'आज का पंचांग, गोचर, दशा और AI संदेश', group: 'main' },
@@ -61,6 +63,8 @@ const ROUTES = {
   health: { label: 'स्वास्थ्य सूचकांक', en: 'Health Index', icon: 'shield', view: reportsLife.health, blurb: 'पारंपरिक स्वास्थ्य-शैली सूचकांक (चिकित्सकीय जाँच नहीं)', blurbEn: 'Check your traditional wellness index (not a medical test)', group: 'reports' },
   tarot: { label: 'टैरो', en: 'Tarot', icon: 'tarot', view: tarotView, blurb: 'शफल · कार्ड चुनें · पलटें · AI उत्तर', group: 'vishesh' },
   numerology: { label: 'अंक ज्योतिष', en: 'Numerology', icon: 'numerology', view: numerologyView, blurb: 'मूलांक · भाग्यांक · लो शू · नामांक', group: 'vishesh' },
+  vedicnum: { label: 'वैदिक अंक ज्योतिष', en: 'Vedic Numerology', icon: 'numerology', view: vedicNumView, blurb: 'मूलांक, भाग्यांक, नामांक और विस्तृत अर्थ', blurbEn: 'Detailed Vedic numerology with meanings, cycles and remedies', group: 'vishesh' },
+  rashifal: { label: 'सामान्य राशिफल', en: 'General Rashifal', icon: 'star', view: rashifalView, blurb: 'सभी 12 राशियों का सामान्य राशिफल', blurbEn: 'General horoscope for all 12 signs from live transits', group: 'vishesh' },
   vastu: { label: 'वास्तु', en: 'Vastu', icon: 'vastu', view: vastuView, blurb: '8 दिशाएँ, कम्पास और सरल सुधार', group: 'vishesh' },
   world: { label: 'विश्व ज्योतिष', en: 'World Astrology', icon: 'world', view: worldView, blurb: 'पश्चिमी ट्रॉपिकल + चीनी राशिचक्र', group: 'vishesh' }
 };
